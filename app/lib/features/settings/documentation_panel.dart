@@ -277,10 +277,41 @@ class _DocumentationPanelState extends State<DocumentationPanel> {
     );
   }
 
+  // Reserve the offline status during refresh so a failed update cannot push
+  // the toolbar past the window edge or move the navigation controls.
+  bool _fitsToolbarLabels(double width) {
+    if (width < 860) return false;
+    final l = context.l10n;
+    final labels = [
+      if (widget.onBack != null) l.textBackToApp370,
+      l.textSettings58,
+      l.docsOffline,
+    ];
+    final textWidth = TextPainter.computeWidth(
+      text: TextSpan(
+        text: [...labels, l.textDocumentation95].join(' '),
+        style: DefaultTextStyle.of(context).style
+            .merge(DesktopMetrics.actionLabel),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    final buttonInsets =
+        DesktopMetrics.controlPadding.horizontal +
+        DesktopMetrics.icon +
+        DesktopMetrics.gap;
+    final fixedWidth =
+        (widget.onBack == null ? 2 : 3) * DesktopMetrics.inset +
+        DesktopMetrics.smallIcon +
+        DesktopMetrics.gap +
+        (widget.online ? 3 : 1) * DesktopMetrics.control;
+    return textWidth + labels.length * buttonInsets + fixedWidth <= width;
+  }
+
   Widget _toolbar(double width, bool compact) {
     final l = context.l10n;
     final document = _document;
-    final expanded = width >= 860;
+    final expanded = _fitsToolbarLabels(width);
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: DesktopMetrics.inset,

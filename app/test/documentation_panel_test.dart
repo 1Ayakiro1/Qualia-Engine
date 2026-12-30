@@ -293,6 +293,44 @@ void main() {
     },
   );
 
+  testWidgets('failed refresh leaves room for navigation and retry on resize', (
+    tester,
+  ) async {
+    final scope = prepare(tester, const Size(1360, 720));
+    final repo = _Guide()..fail = true;
+    await tester.pumpWidget(
+      themed(
+        scope,
+        DocumentationPanel(
+          language: 'ru',
+          online: true,
+          onBack: () {},
+          onSettings: () {},
+          onPrivacy: () {},
+          onOpenExample: () {},
+          repository: repo,
+        ),
+        language: 'ru',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.requests, 1);
+    expect(find.text('Локальная копия'), findsOneWidget);
+    final retry = find.byTooltip('Обновить');
+    for (final width in [920.0, 900.0, 860.0, 859.0, 720.0, 506.0]) {
+      tester.view.physicalSize = Size(width, 440);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'width $width');
+      expect(heading(tester), 'Быстрый старт');
+      expect(retry.hitTestable(), findsOneWidget);
+    }
+    repo.fail = false;
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(repo.requests, 2);
+    expect(heading(tester), 'Быстрый старт');
+  });
+
   for (final language in Documentation.locales) {
     testWidgets(
       'every article stays readable at compact window sizes ($language)',
