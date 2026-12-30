@@ -288,7 +288,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(heading(tester), 'Быстрый старт');
         expect(search, width < 720 ? findsNothing : findsOneWidget);
-        expect(tester.takeException(), isNull);
+        expect(tester.takeException(), isNull, reason: 'width $width');
       }
     },
   );

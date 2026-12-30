@@ -47,27 +47,36 @@ class _DocumentationExampleState extends State<DocumentationExample> {
             child: LayoutBuilder(
               builder: (context, constraints) => Row(
                 children: [
-                  if (widget.onOpen != null)
-                    DesktopIconButton(
-                      key: const ValueKey('open documentation example'),
-                      icon: AppIcons.arrowUpRight,
-                      tooltip: l.docsOpenExample,
-                      label: constraints.maxWidth >= 440
-                          ? l.docsOpenExample
-                          : constraints.maxWidth >= 345
-                          ? VisualWork.name
-                          : null,
-                      onPressed: widget.onOpen,
-                    )
-                  else if (constraints.maxWidth >= 345)
-                    const Padding(
-                      padding: EdgeInsets.only(left: 8),
-                      child: Text(
-                        VisualWork.name,
-                        style: DesktopMetrics.actionLabel,
-                      ),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: widget.onOpen != null
+                          ? IntrinsicWidth(
+                              child: DesktopIconButton(
+                                key: const ValueKey(
+                                  'open documentation example',
+                                ),
+                                icon: AppIcons.arrowUpRight,
+                                tooltip: l.docsOpenExample,
+                                label: constraints.maxWidth >= 440
+                                    ? l.docsOpenExample
+                                    : constraints.maxWidth >= 345
+                                    ? VisualWork.name
+                                    : null,
+                                onPressed: widget.onOpen,
+                              ),
+                            )
+                          : const Padding(
+                              padding: EdgeInsets.only(left: 8),
+                              child: Text(
+                                VisualWork.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: DesktopMetrics.actionLabel,
+                              ),
+                            ),
                     ),
-                  const Spacer(),
+                  ),
                   for (final (index, label) in labels.indexed)
                     DesktopHoverTile(
                       key: ValueKey('example window $index'),
