@@ -406,7 +406,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyExternalDataDescription =>
-      'Enable Supabase sign-in, catalog, covers and explicit publishing. Off blocks new application HTTP requests. It does not sandbox installed modules or cancel requests already sent.';
+      'Enable Supabase sign-in, catalog, covers, documentation updates and explicit publishing. Off blocks new application HTTP requests. It does not sandbox installed modules or cancel requests already sent.';
 
   @override
   String get privacyOutboundLog =>
@@ -534,6 +534,98 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceCreate => 'New workspace';
+
+  @override
+  String get workspaceCreateAction => 'Create';
+
+  @override
+  String get workspaceNameHint => 'For example, EEG analysis';
+
+  @override
+  String get workspaceDescriptionHint => 'Project goals or notes for your team';
+
+  @override
+  String get workspaceOptional => 'optional';
+
+  @override
+  String get docsSearch => 'Search documentation';
+
+  @override
+  String get docsContents => 'Contents';
+
+  @override
+  String get docsOnPage => 'On this page';
+
+  @override
+  String get docsLinkCopied => 'Link copied';
+
+  @override
+  String get docsCopyFailed => 'Could not copy to the clipboard.';
+
+  @override
+  String get docsOpenExample => 'Open Visual work';
+
+  @override
+  String get docsFirstWindow => 'Window 1';
+
+  @override
+  String get docsSecondWindow => 'Window 2';
+
+  @override
+  String get docsEeg => 'EEG';
+
+  @override
+  String get docsUpdated => 'Documentation updated';
+
+  @override
+  String get docsNothingFound => 'No articles found';
+
+  @override
+  String get docsTrySearch => 'Try another term or clear the search.';
+
+  @override
+  String get docsReadNext => 'Related articles';
+
+  @override
+  String get docsOpenOnSite => 'Open article on the website';
+
+  @override
+  String get docsRefresh => 'Refresh';
+
+  @override
+  String get docsLoading => 'Updating…';
+
+  @override
+  String get docsOffline => 'Local copy';
+
+  @override
+  String get docsOfflineHelp =>
+      'Allow external data in privacy settings to update articles from nervegears.ru.';
+
+  @override
+  String get docsUpdateFailed =>
+      'The website is unavailable. Showing a local copy.';
+
+  @override
+  String get docsUnavailable => 'Could not load documentation.';
+
+  @override
+  String get docsLaunchFailed => 'Could not open the article in your browser.';
+
+  @override
+  String get docsCodeCopied => 'Code copied';
+
+  @override
+  String get docsNote => 'Note';
+
+  @override
+  String get docsWarning => 'Important';
+
+  @override
+  String get docsPrevious => 'Previous article';
+
+  @override
+  String get docsNext => 'Next article';
 
   @override
   String get workspaceEdit => 'Edit workspace';

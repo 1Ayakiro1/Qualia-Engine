@@ -63,6 +63,12 @@ class AiApiTests(unittest.TestCase):
         self.assertEqual(replay["features"], {"left": "percent", "right": "percent"})
         lsl = description["layers"]["external"]["bindings"]["lslAcquisition"]
         self.assertIn("sync-requires-lsl-time-correction-ex", lsl["limitations"])
+        docs = description["layers"]["external"]["bindings"]["documentation"]
+        self.assertFalse(docs["runtimeControl"])
+        self.assertEqual(docs["origin"], "https://nervegears.ru")
+        self.assertEqual(docs["method"], "GET")
+        self.assertEqual(docs["authorization"], "external-data-opt-in")
+        self.assertEqual(docs["resources"], ["/docs/content.json", "/docs/content.en.json"])
 
     def test_api_description_rejects_unknown_layers_and_invalid_params(self):
         for layer in ["core", "Internal", "", 1, [], {}, None]:

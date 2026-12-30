@@ -379,6 +379,9 @@ class _DesktopIconButtonState extends State<DesktopIconButton> {
             child: GestureDetector(
               onTap: widget.onPressed,
               child: AnimatedContainer(
+                // An icon-only control has fixed width. Its labeled variant
+                // sizes to text, so they cannot share a constraints tween.
+                key: ValueKey(widget.label == null),
                 duration: AppTheme.hoverDuration,
                 curve: AppTheme.hoverCurve,
                 width: widget.label == null ? widget.size : null,

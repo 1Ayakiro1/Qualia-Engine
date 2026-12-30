@@ -39,7 +39,27 @@ Widget themed(
 ThemeData _theme(bool light) {
   final theme = light ? AppTheme.light() : AppTheme.dark();
   if (Platform.environment['QUALIA_TEST_CAPTURE_DIR'] == null) return theme;
+  ButtonStyle? readable(ButtonStyle? style) => style?.copyWith(
+    textStyle: WidgetStatePropertyAll(
+      style.textStyle?.resolve({})?.copyWith(fontFamily: 'Roboto'),
+    ),
+  );
   return theme.copyWith(
+    filledButtonTheme: FilledButtonThemeData(
+      style: readable(theme.filledButtonTheme.style),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: readable(theme.textButtonTheme.style),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: readable(theme.outlinedButtonTheme.style),
+    ),
+    textTheme: theme.textTheme.apply(fontFamily: 'Roboto'),
+    inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+      hintStyle: theme.inputDecorationTheme.hintStyle?.copyWith(
+        fontFamily: 'Roboto',
+      ),
+    ),
     dialogTheme: theme.dialogTheme.copyWith(
       titleTextStyle: theme.dialogTheme.titleTextStyle?.copyWith(
         fontFamily: 'Roboto',
@@ -103,7 +123,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Project two');
       await tester.enterText(find.byType(TextField).last, 'Independent graph');
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
       expect(
         container.read(workspaceProvider).activeProject.name,

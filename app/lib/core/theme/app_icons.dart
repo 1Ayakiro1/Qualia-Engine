@@ -12,6 +12,7 @@ abstract final class AppIcons {
   static const arrowUpRight = PhosphorIconsRegular.arrowUpRight;
   static const bell = PhosphorIconsRegular.bell;
   static const bellRinging = PhosphorIconsRegular.bellRinging;
+  static const book = PhosphorIconsRegular.bookOpen;
   static const bolt = PhosphorIconsRegular.lightning;
   static const brain = PhosphorIconsRegular.brain;
   static const branch = PhosphorIconsRegular.gitBranch;
@@ -120,6 +121,7 @@ abstract final class AppIcons {
     arrowUpRight: PhosphorIconsFill.arrowUpRight,
     bell: PhosphorIconsFill.bell,
     bellRinging: PhosphorIconsFill.bellRinging,
+    book: PhosphorIconsFill.bookOpen,
     bolt: PhosphorIconsFill.lightning,
     brain: PhosphorIconsFill.brain,
     branch: PhosphorIconsFill.gitBranch,

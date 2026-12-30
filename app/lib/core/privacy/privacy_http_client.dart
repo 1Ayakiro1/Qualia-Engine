@@ -29,14 +29,19 @@ class PrivacyHttpClient extends http.BaseClient {
     );
   }
 
-  static Future<void> auditBrowserLaunch(Uri url) async {
+  static Future<void> auditBrowserLaunch(
+    Uri url, {
+    bool documentation = false,
+  }) async {
     PrivacyPreferences.instance.requireExternalConsent();
     await appendAudit({
       'time': DateTime.now().toUtc().toIso8601String(),
       'phase': 'browser-handoff',
       'destination': url.origin,
-      'category': 'oauth',
-      'fields': ['provider', 'redirect_to', 'code_challenge'],
+      'category': documentation ? 'documentation' : 'oauth',
+      'fields': documentation
+          ? [if (url.queryParameters.containsKey('lang')) 'lang']
+          : ['provider', 'redirect_to', 'code_challenge'],
     });
   }
 
@@ -66,7 +71,11 @@ class PrivacyHttpClient extends http.BaseClient {
       'id': id,
       'destination': request.url.origin,
       // Only service route categories, never arbitrary author paths or tokens.
-      'category': request.url.path.startsWith('/auth/')
+      'category':
+          request.url.host == 'nervegears.ru' &&
+              request.url.path.startsWith('/docs/')
+          ? 'documentation'
+          : request.url.path.startsWith('/auth/')
           ? 'auth'
           : request.url.path.startsWith('/rest/')
           ? 'catalog'

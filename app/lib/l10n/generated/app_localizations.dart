@@ -833,7 +833,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyExternalDataDescription.
   ///
   /// In en, this message translates to:
-  /// **'Enable Supabase sign-in, catalog, covers and explicit publishing. Off blocks new application HTTP requests. It does not sandbox installed modules or cancel requests already sent.'**
+  /// **'Enable Supabase sign-in, catalog, covers, documentation updates and explicit publishing. Off blocks new application HTTP requests. It does not sandbox installed modules or cancel requests already sent.'**
   String get privacyExternalDataDescription;
 
   /// No description provided for @privacyOutboundLog.
@@ -1075,6 +1075,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New workspace'**
   String get workspaceCreate;
+
+  /// No description provided for @workspaceCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get workspaceCreateAction;
+
+  /// No description provided for @workspaceNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, EEG analysis'**
+  String get workspaceNameHint;
+
+  /// No description provided for @workspaceDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Project goals or notes for your team'**
+  String get workspaceDescriptionHint;
+
+  /// No description provided for @workspaceOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'optional'**
+  String get workspaceOptional;
+
+  /// No description provided for @docsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search documentation'**
+  String get docsSearch;
+
+  /// No description provided for @docsContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get docsContents;
+
+  /// No description provided for @docsOnPage.
+  ///
+  /// In en, this message translates to:
+  /// **'On this page'**
+  String get docsOnPage;
+
+  /// No description provided for @docsLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get docsLinkCopied;
+
+  /// No description provided for @docsCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy to the clipboard.'**
+  String get docsCopyFailed;
+
+  /// No description provided for @docsOpenExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Visual work'**
+  String get docsOpenExample;
+
+  /// No description provided for @docsFirstWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window 1'**
+  String get docsFirstWindow;
+
+  /// No description provided for @docsSecondWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window 2'**
+  String get docsSecondWindow;
+
+  /// No description provided for @docsEeg.
+  ///
+  /// In en, this message translates to:
+  /// **'EEG'**
+  String get docsEeg;
+
+  /// No description provided for @docsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Documentation updated'**
+  String get docsUpdated;
+
+  /// No description provided for @docsNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No articles found'**
+  String get docsNothingFound;
+
+  /// No description provided for @docsTrySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another term or clear the search.'**
+  String get docsTrySearch;
+
+  /// No description provided for @docsReadNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Related articles'**
+  String get docsReadNext;
+
+  /// No description provided for @docsOpenOnSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Open article on the website'**
+  String get docsOpenOnSite;
+
+  /// No description provided for @docsRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get docsRefresh;
+
+  /// No description provided for @docsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating…'**
+  String get docsLoading;
+
+  /// No description provided for @docsOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Local copy'**
+  String get docsOffline;
+
+  /// No description provided for @docsOfflineHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow external data in privacy settings to update articles from nervegears.ru.'**
+  String get docsOfflineHelp;
+
+  /// No description provided for @docsUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The website is unavailable. Showing a local copy.'**
+  String get docsUpdateFailed;
+
+  /// No description provided for @docsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load documentation.'**
+  String get docsUnavailable;
+
+  /// No description provided for @docsLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the article in your browser.'**
+  String get docsLaunchFailed;
+
+  /// No description provided for @docsCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get docsCodeCopied;
+
+  /// No description provided for @docsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get docsNote;
+
+  /// No description provided for @docsWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get docsWarning;
+
+  /// No description provided for @docsPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous article'**
+  String get docsPrevious;
+
+  /// No description provided for @docsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next article'**
+  String get docsNext;
 
   /// No description provided for @workspaceEdit.
   ///

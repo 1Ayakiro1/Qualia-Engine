@@ -63,6 +63,8 @@ class WorkspaceSceneGroup {
 }
 
 class WorkspaceProject {
+  static const maxNameLength = 80;
+  static const maxDescriptionLength = 4000;
   static const defaultCanvasWidth = 10000.0;
   static const defaultCanvasHeight = 10000.0;
   static const minCanvasSize = 2000.0;
@@ -225,9 +227,9 @@ class WorkspaceProject {
     );
     if (id.isEmpty ||
         id.length > 160 ||
-        description.length > 4000 ||
+        description.length > maxDescriptionLength ||
         name.isEmpty ||
-        name.length > 80) {
+        name.length > maxNameLength) {
       throw const FormatException('Invalid workspace name.');
     }
     return WorkspaceProject(

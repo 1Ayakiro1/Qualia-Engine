@@ -1101,17 +1101,22 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
     _restoreShellFocus();
   }
 
+  void _openPreferences([String item = 'General']) {
+    setState(() => settingsItem = item);
+    ref.read(navSectionProvider.notifier).select(SectionId.settings);
+  }
+
   void _handleHelpAction(String action) {
+    if (action == 'documentation') {
+      _openPreferences('Documentation');
+      return;
+    }
     if (action == 'report_issue') {
       _selectSection(SectionId.bugReport, ref.read(appModeProvider));
       return;
     }
 
     final content = switch (action) {
-      'documentation' => (
-        'Documentation',
-        'Learn how to configure workspaces, devices, sessions and modules in Qualia Engine.',
-      ),
       'about' => (
         'About Us',
         context.l10n.textArg0VersionArg1BuiltByArg2For98(
@@ -1349,12 +1354,7 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
                               onOpenDebugConsole: _openDebugConsole,
                               scale: uiScale,
                               onScaleChanged: _setScale,
-                              onOpenPreferences: () => setState(() {
-                                settingsItem = 'General';
-                                ref
-                                    .read(navSectionProvider.notifier)
-                                    .select(SectionId.settings);
-                              }),
+                              onOpenPreferences: _openPreferences,
                               onHelpAction: _handleHelpAction,
                               onViewAction: _handleViewAction,
                               onFileAction: _handleFileAction,
@@ -1422,6 +1422,9 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
                                         : section == SectionId.settings
                                         ? SettingsScreen(
                                             initialItem: settingsItem,
+                                            onItemChanged: (value) => setState(
+                                              () => settingsItem = value,
+                                            ),
                                             onBack: _returnToApp,
                                           )
                                         : Padding(

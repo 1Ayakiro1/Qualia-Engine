@@ -18,7 +18,10 @@ import '../../core/privacy/privacy_preferences.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/render/render_preferences.dart';
+import '../../core/workspace/visual_work.dart';
 import '../../state/render_preferences.dart';
+import '../../state/workspace_state.dart';
+import 'documentation_panel.dart';
 import 'keyboard_shortcuts_panel.dart';
 import '../../l10n/locale_controller.dart';
 import '../../state/engine_provider.dart';
@@ -27,9 +30,15 @@ import '../common/widgets.dart';
 
 /// Settings workspace styled as a dedicated, two-column preferences panel.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, this.onBack, this.initialItem = 'General'});
+  const SettingsScreen({
+    super.key,
+    this.onBack,
+    this.initialItem = 'General',
+    this.onItemChanged,
+  });
 
   final VoidCallback? onBack;
+  final ValueChanged<String>? onItemChanged;
   final String initialItem;
 
   @override
@@ -46,11 +55,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool externalData = false;
   bool _privacyLoaded = false;
   late String selectedItem = widget.initialItem;
+  String _previousItem = 'General';
+  String? _articleId;
+  String _documentationQuery = '';
 
   @override
   void didUpdateWidget(covariant SettingsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialItem != widget.initialItem) {
+    if (oldWidget.initialItem != widget.initialItem &&
+        selectedItem != widget.initialItem) {
+      if (selectedItem != 'Documentation') _previousItem = selectedItem;
       selectedItem = widget.initialItem;
     }
   }
@@ -98,8 +112,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  void _select(String item) {
+    if (selectedItem != 'Documentation') _previousItem = selectedItem;
+    if (item != 'Documentation') _documentationQuery = '';
+    setState(() => selectedItem = item);
+    widget.onItemChanged?.call(item);
+    logI(LogSource.settings, 'страница настроек: $item');
+  }
+
+  void _openExample() {
+    final graph = ref.read(workspaceProvider);
+    final controller = ref.read(workspaceProvider.notifier);
+    if (graph.offersVisualWork) {
+      controller.openVisualWork(context.l10n.visualWorkDescription);
+    } else if (graph.activeProjectId != VisualWork.id) {
+      controller.switchProject(VisualWork.id);
+    }
+    widget.onBack?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (selectedItem == 'Documentation') {
+      final loaded = ref.watch(
+        workspaceProvider.select((graph) => graph.loaded),
+      );
+      return DocumentationPanel(
+        language: Localizations.localeOf(context).languageCode,
+        online: _privacyLoaded && externalData,
+        initialArticle: _articleId,
+        initialSearch: _documentationQuery,
+        onArticleChanged: (id) => _articleId = id,
+        onBack: widget.onBack,
+        onSettings: () => _select(_previousItem),
+        onPrivacy: () => _select('Privacy'),
+        onOpenExample: loaded && widget.onBack != null ? _openExample : null,
+      );
+    }
     final engine = ref.watch(engineProvider);
     final version = context.l10n.versionLabel(
       AppInfo.appName,
@@ -117,9 +166,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               width: compact ? 210 : 280,
               child: _PreferencesSidebar(
                 selected: selectedItem,
-                onSelected: (value) {
-                  setState(() => selectedItem = value);
-                  logI(LogSource.settings, 'страница настроек: $value');
+                onSelected: _select,
+                onDocumentation: (query) {
+                  _documentationQuery = query;
+                  _select('Documentation');
                 },
                 onBack: widget.onBack,
               ),
@@ -194,16 +244,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
-class _PreferencesSidebar extends StatelessWidget {
+class _PreferencesSidebar extends StatefulWidget {
   const _PreferencesSidebar({
     required this.selected,
     required this.onSelected,
+    required this.onDocumentation,
     this.onBack,
   });
 
   final String selected;
   final ValueChanged<String> onSelected;
+  final ValueChanged<String> onDocumentation;
   final VoidCallback? onBack;
+
+  @override
+  State<_PreferencesSidebar> createState() => _PreferencesSidebarState();
+}
+
+class _PreferencesSidebarState extends State<_PreferencesSidebar> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   static const _personal = [
     ('General', AppIcons.settings),
@@ -220,52 +285,91 @@ class _PreferencesSidebar extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: context.palette.background,
-    child: ScrollConfiguration(
-      behavior: const _NoGlow(),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(10, 14, 10, 28),
-        children: [
-          _SidebarBackButton(onPressed: onBack),
-          const SizedBox(height: DesktopMetrics.section),
-          Container(
-            height: DesktopMetrics.control,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: context.palette.panel,
-              borderRadius: DesktopMetrics.controlRadius,
-            ),
-            child: Row(
-              children: [
-                const Icon(AppIcons.search, size: 18),
-                const SizedBox(width: DesktopMetrics.gap),
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration.collapsed(
-                      hintText: context.l10n.textSearch367,
+  Widget build(BuildContext context) {
+    final query = _search.text.trim().toLowerCase();
+    bool matches(String item) =>
+        item.toLowerCase().contains(query) ||
+        context.hostLabel(item).toLowerCase().contains(query);
+    final items = _personal.where((item) => matches(item.$1)).toList();
+    final docs = matches('Documentation');
+    void guide() => widget.onDocumentation(docs ? '' : _search.text.trim());
+    return ColoredBox(
+      color: context.palette.background,
+      child: ScrollConfiguration(
+        behavior: const _NoGlow(),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(10, 14, 10, 28),
+          children: [
+            _SidebarBackButton(onPressed: widget.onBack),
+            const SizedBox(height: DesktopMetrics.section),
+            Container(
+              height: DesktopMetrics.control,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: context.palette.panel,
+                borderRadius: DesktopMetrics.controlRadius,
+              ),
+              child: Row(
+                children: [
+                  const Icon(AppIcons.search, size: 18),
+                  const SizedBox(width: DesktopMetrics.gap),
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('settings search'),
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) {
+                        if (query.isEmpty) return;
+                        if (docs || items.isEmpty) {
+                          guide();
+                        } else {
+                          widget.onSelected(items.first.$1);
+                        }
+                      },
+                      decoration: InputDecoration.collapsed(
+                        hintText: context.l10n.textSearch367,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  if (_search.text.isNotEmpty)
+                    DesktopIconButton(
+                      icon: AppIcons.close,
+                      size: DesktopMetrics.inline,
+                      tooltip: context.l10n.textClearSearch455,
+                      onPressed: () => setState(_search.clear),
+                    ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
-          _SidebarGroup(
-            title: context.l10n.textPersonal368,
-            items: _personal,
-            selected: selected,
-            onSelected: onSelected,
-          ),
-          const SizedBox(height: DesktopMetrics.section),
-          Text(
-            context.l10n.textArchived369,
-            style: TextStyle(color: context.palette.mutedText),
-          ),
-        ],
+            const SizedBox(height: DesktopMetrics.gap),
+            _PreferenceNavButton(
+              label: docs ? 'Documentation' : context.l10n.docsSearch,
+              icon: AppIcons.book,
+              trailing: const Icon(
+                AppIcons.caretRight,
+                size: DesktopMetrics.smallIcon,
+              ),
+              onTap: guide,
+            ),
+            const SizedBox(height: DesktopMetrics.gap),
+            if (items.isNotEmpty)
+              _SidebarGroup(
+                title: context.l10n.textPersonal368,
+                items: items,
+                selected: widget.selected,
+                onSelected: widget.onSelected,
+              ),
+            const SizedBox(height: DesktopMetrics.section),
+            if (query.isEmpty)
+              Text(
+                context.l10n.textArchived369,
+                style: TextStyle(color: context.palette.mutedText),
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SidebarBackButton extends StatelessWidget {

@@ -115,7 +115,8 @@ service API. TLS/auth автоматически не появляются от 
 Два направления одной границы:
 
 - **Outbound:** движок вызывает сторонний сервис через adapter (сейчас
-  `AuthService`, `ModuleRepository`, `WorkspaceRepository` для Supabase).
+  `AuthService`, `ModuleRepository`, `WorkspaceRepository` для Supabase
+  и `DocumentationRepository` для статей с nervegears.ru).
 - **Inbound:** сторонний клиент обращается к опубликованному adapter движка
   (сейчас offline developer API `tools/qualia_ai_api.py`, JSON-RPC по stdio).
 
@@ -180,7 +181,7 @@ Native C ABI extension additive, ABI v3 сохранён; старое ядро 
 показывается как LSL unavailable. `api.describe`/`engine.context` читают descriptor.
 
 Уровни имеют отдельные contract versions; конкретный binding — свою версию.
-Сейчас `internal` имеет версию `1.1.0`, `middle` и `external` — `1.0.0`, AI development
+Сейчас `internal` и `external` имеют версию `1.1.0`, `middle` — `1.0.0`, AI development
 binding — **1.1.0** (additive `api.describe`, `apiLayers` в context/plan).
 Это не изменение process protocol: старые `.qmod` продолжают использовать `1`.
 Supabase versioning определяется migrations/provider API, не версией AI binding.
@@ -190,6 +191,14 @@ Supabase versioning определяется migrations/provider API, не ве�
 Добавление необязательного metadata не разрешает новый protocol/capability.
 Native C ABI и draft QSB2 — implementation contracts host/core, **не четвёртый
 уровень** и не автоматическое разрешение модулю вызывать C++ напрямую.
+
+### Справка в настройках
+
+Для этого адаптера указывайте `apiLayers: ["external"]`. Контракт `documentation`
+версии `1.0.0` задаёт два адреса HTTPS GET. Движок загружает текстовый каталог
+выбранного языка, проверяет схему и ссылки, затем сохраняет локальную копию.
+Статья не может запускать код, менять адрес запроса или управлять графом.
+[Формат и обновление статей](DOCUMENTATION.md).
 
 ## Чек-лист для разработчика и ИИ
 

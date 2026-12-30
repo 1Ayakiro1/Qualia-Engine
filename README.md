@@ -2,7 +2,7 @@
 
 Кроссплатформенный модульный движок для нейроинтерфейсов (в первую очередь ЭЭГ).
 
-**Опубликованная версия: Alpha 0.5.1. В разработке: 0.5.2-dev.2.**
+**Опубликована Alpha 0.5.1. В разработке 0.5.2-dev.11.**
 Готовые release-пакеты и исходники — в [GitHub Releases](https://github.com/1Ayakiro1/Qualia-Engine/releases).
 Linux AppImage/tarball и Windows/macOS ZIP собираются матрицей GitHub Actions.
 
@@ -20,6 +20,9 @@ Linux AppImage/tarball и Windows/macOS ZIP собираются матрице�
 
 ## Что уже работает
 
+- **[Документация Qualia Engine](https://nervegears.ru/docs/)** открывается
+  в **Настройках** и меню **Справка**. Встроенный поиск и пример Visual work
+  доступны без подключения к сети. [Обновление статей](docs/DOCUMENTATION.md).
 - **Универсальные `.qmod`**: один portable payload с внешним runtime либо архив
   с нативными вариантами Linux/Windows/macOS x64/arm64. NDJSON через stdio/TCP,
   кадр до 1 MiB, пакет до 2 GiB; установка больших пакетов с диска порциями.

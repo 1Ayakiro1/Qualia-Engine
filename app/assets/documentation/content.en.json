@@ -1,0 +1,1079 @@
+{
+  "schema": 1,
+  "locale": "en",
+  "groups": [
+    {
+      "title": "Getting started",
+      "articles": [
+        {
+          "id": "quick-start",
+          "title": "Quick start",
+          "summary": "Open the Visual work example and change the rule that routes the signal. All you need is Qualia Engine. You can try this example without a headset or external modules.",
+          "keywords": [
+            "first graph",
+            "demo",
+            "example",
+            "Visual work",
+            "EEG",
+            "offline",
+            "IF",
+            "tutorial"
+          ],
+          "sections": [
+            {
+              "title": "Run the example",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Press `Ctrl+O` or choose **File → Open project**.",
+                    "In the workspace manager, choose **Visual work**. The first time you open it, the engine fits the graph to the canvas and starts playback.",
+                    "Watch the **L** and **R** values on the left block. Use the button next to the values to pause or resume playback."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "text": "Switching workspaces stops playback. If the values stay still when you return to the example, press the play button on the left block."
+                }
+              ]
+            },
+            {
+              "title": "Follow the signal",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Every half second, the source sends the left and right shares of EEG power in the 8–12 Hz band. The two shares add up to 100%. The blue junction passes both numbers to the `IF` block unchanged."
+                },
+                {
+                  "type": "code",
+                  "text": "value.left >= value.right"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "If the left share is greater than or equal to the right, the data follows the upper `true` branch. Otherwise, it follows the lower `false` branch. Each script on the right plots only the values it receives."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "The first window has 44.9% on the left and 55.1% on the right, so the lower branch receives the data. In the next window the left share rises to 57.7%, sending the data to the upper branch."
+                }
+              ]
+            },
+            {
+              "title": "Change the condition",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Pause playback. On the **IF** card, select **Open**.",
+                    "Replace the contents of `expression` with `value.left >= 60`. The upper branch now accepts left shares of at least 60%.",
+                    "Enter the second window from the example below in **Test input (JSON)**. Select **Test without sending to graph**."
+                  ]
+                },
+                {
+                  "type": "code",
+                  "text": "{\"left\":57.7,\"right\":42.3}"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "The result starts with `false`. Try `{\"left\":62,\"right\":38}` for the opposite result. Restore the original comparison or save your version with `Ctrl+S`."
+                },
+                {
+                  "type": "note",
+                  "text": "This example replays power shares calculated from a recorded EEG. The branch alone cannot tell you which hand a person moved."
+                }
+              ]
+            },
+            {
+              "title": "Read the guide in the app",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Choose **Settings → Documentation** or **Help → Documentation**. You can read and search the guide on your device even when you are offline."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "To receive updates from the website, go to **Settings → Data privacy** and enable **Allow data outside the app**. This setting also allows the app to make other external requests."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "workspaces",
+            "canvas",
+            "logic"
+          ]
+        },
+        {
+          "id": "workspaces",
+          "title": "Workspaces",
+          "summary": "A workspace stores a project’s graph, node settings, connections and canvas notes. Create a separate workspace to try a new idea while keeping the original graph intact.",
+          "keywords": [
+            "project",
+            "new",
+            "name",
+            "description",
+            "rename",
+            "manager",
+            "save",
+            "delete",
+            "Ctrl+O",
+            "Ctrl+S"
+          ],
+          "sections": [
+            {
+              "title": "Create a workspace",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Press `Ctrl+O` and select **New workspace**. You can also choose this command from the project menu above the canvas.",
+                    "Enter a **Workspace name** of up to 80 characters, such as “Filter test”. A name must contain something other than spaces.",
+                    "Optionally, use **Description** to record your data source and the purpose of the experiment. The limit is 4,000 characters.",
+                    "Select **Create** to open the new workspace on the canvas. Add your first block."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Press `Enter` in the name field or `Ctrl+Enter` in either field to confirm your changes. If you opened the dialog from the manager, press `Esc` to return to the list without saving."
+                }
+              ]
+            },
+            {
+              "title": "Switch between projects",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Select the project name above the canvas to choose another project. In the manager, a check marks the current workspace. Select another project’s row to open its graph."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Switching projects stops processing in the previous workspace. Connections can only link nodes in the same workspace."
+                }
+              ]
+            },
+            {
+              "title": "Rename or delete a project",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Open the **⋯** menu on the project row. Choose **Edit workspace**, update the name or description and select **Save**."
+                },
+                {
+                  "type": "warning",
+                  "text": "**Delete workspace** removes the project and its graph. Installed modules stay in the library. Export a `.qwork` file first if you need a portable copy."
+                }
+              ]
+            },
+            {
+              "title": "Save changes",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Press `Ctrl+S` or choose **File → Save workspace**. The engine keeps a separate recovery draft in case of a crash. An explicit save creates a point you can return to."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "When closing the app with unsaved changes, choose **Save workspace** to keep them. **Don’t save** restores the last saved state. **Cancel** keeps the app open."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "import-export",
+            "canvas",
+            "shortcuts"
+          ]
+        },
+        {
+          "id": "import-export",
+          "title": "Import and export",
+          "summary": "Move a project to another computer as a single .qwork file or save it as a folder with separate files for the graph and its parameters.",
+          "keywords": [
+            "qwork",
+            "archive",
+            "zip",
+            "folder",
+            "file",
+            "share",
+            "backup",
+            "move",
+            "dependencies"
+          ],
+          "sections": [
+            {
+              "title": "Make a copy",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Save changes with `Ctrl+S`. Press `Ctrl+O` to open the workspace manager.",
+                    "On the project row, choose **⋯ → Export / share**. Check the project contents, confirm and select a location for the `.qwork` file.",
+                    "For separate files, choose **Export to folder**. Select the parent folder. The engine creates a directory ending in `.qualia-workspace` inside it."
+                  ]
+                },
+                {
+                  "type": "warning",
+                  "text": "Review labels, scripts, descriptions and node settings. Remove tokens, personal details and private file paths before sharing a project."
+                }
+              ]
+            },
+            {
+              "title": "Open a project you received",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "In the manager, select **Import from file** and choose the `.qwork` file. For a folder, select **Import from folder** and choose the directory containing `manifest.json`.",
+                    "If the engine lists missing module versions, install them from a trusted source and repeat the import.",
+                    "Check the connections on the canvas. For a **Neurointerface** block, select the signal source again."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "text": "The archive contains the graph, settings and dependency details. Transfer executable `.qmod` packages and EDF session recordings separately."
+                }
+              ]
+            },
+            {
+              "title": "Check the format",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "The manager accepts files up to 2 MiB. A graph supports up to 500 nodes, 8,000 connections and 200 annotations. Keep `manifest.json` and the `workspace` directory together in the project folder."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "If you have the engine source code, run this command from the repository root to validate an archive without launching the app. Replace the file name with your own path."
+                },
+                {
+                  "type": "code",
+                  "text": "python3 tools/validate_qwork.py workspace.qwork"
+                }
+              ]
+            }
+          ],
+          "related": [
+            "workspaces",
+            "modules",
+            "privacy"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Working with graphs",
+      "articles": [
+        {
+          "id": "canvas",
+          "title": "Canvas and connections",
+          "summary": "The canvas is the work area for a project. Use it to arrange nodes and decide where the data from each output goes.",
+          "keywords": [
+            "node",
+            "wire",
+            "ports",
+            "input",
+            "output",
+            "link",
+            "connection",
+            "hide",
+            "move",
+            "zoom",
+            "canvas"
+          ],
+          "sections": [
+            {
+              "title": "Add a node",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Right-click empty space and choose **Add logic block → IF**. Add a second block, **Select fields**. To edit a specific node, select **Open** on its card."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Hold `Space` and drag the background to pan the canvas. Hold `Shift` while clicking to select several nodes. Arrow keys move a selected node by 24 pixels, or one pixel with `Shift` held down."
+                }
+              ]
+            },
+            {
+              "title": "Connect an output to an input",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Drag from the `true` output of **IF** to the `input` port of **Select fields**.",
+                    "For keyboard control, press `Alt+1` to focus the canvas. Press `Tab` to move to the output and press `Enter`. Move to the input and press `Enter` again.",
+                    "To cancel a pending connection, press `Esc`. To undo the last graph edit, press `Ctrl+Z`."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "text": "You can connect one output to multiple inputs. The engine prevents self-connections and processing cycles. Data will start flowing when a source sends a value to IF."
+                }
+              ]
+            },
+            {
+              "title": "Control visibility",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Use the **View** menu to hide or show logic blocks and modules. Nodes hidden by these filters keep processing data while their wires disappear from the canvas."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "To stop all instances of an installed module, open its menu in Explorer and choose **Make inactive**. Settings and connections stay in place."
+                }
+              ]
+            },
+            {
+              "title": "Move nodes",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Select the nodes, open a node’s context menu and choose **Move to workspace**. Select the destination project. Settings and connections within the selection move with it. The engine asks before disconnecting nodes that stay behind."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "logic",
+            "modules",
+            "shortcuts"
+          ]
+        },
+        {
+          "id": "logic",
+          "title": "Logic blocks",
+          "summary": "Use built-in blocks to select a branch, check data and keep specific fields. No module installation or external interpreter is required.",
+          "keywords": [
+            "IF",
+            "condition",
+            "logic",
+            "schema",
+            "filter",
+            "validate",
+            "fields",
+            "JSON",
+            "valid",
+            "invalid",
+            "junction"
+          ],
+          "sections": [
+            {
+              "title": "Choose a block",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "**IF** routes the original value to one of two outputs, `true` or `false`.",
+                    "**Filter** passes a value to `output` only when its condition is true.",
+                    "**Select fields** keeps a comma-separated list of top-level keys, such as `score, channel`.",
+                    "**Validate input / output** routes the original data to `valid` or `invalid` according to a JSON schema.",
+                    "**Script** evaluates multiple conditions and lets you choose which values to emit."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Two built-in sources work without an input. **EEG replay** emits stored features. **Neurointerface** receives data from the selected headset or simulator."
+                }
+              ]
+            },
+            {
+              "title": "Test an IF condition",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Right-click the canvas and choose **Add logic block → IF**. Open the block’s card.",
+                    "Enter the condition below in `expression`. Set **Test input (JSON)** to `{\"score\":0.8,\"channel\":\"C3\"}`.",
+                    "Select **Test without sending to graph**. The result uses the `true` output. Change 0.8 to 0.6 to select `false` instead."
+                  ]
+                },
+                {
+                  "type": "code",
+                  "text": "has(value, \"score\") and value.score >= 0.7"
+                },
+                {
+                  "type": "note",
+                  "text": "The test input stays in the editor. Changes to the expression itself affect the graph, so pause live sources before experimenting."
+                }
+              ]
+            },
+            {
+              "title": "Validate the data structure",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "For **Validate input / output**, paste this simple schema into the `schema` field. It requires an object with a numeric `score` field."
+                },
+                {
+                  "type": "code",
+                  "text": "{\n  \"type\": \"object\",\n  \"properties\": {\"score\": {\"type\": \"number\"}},\n  \"required\": [\"score\"]\n}"
+                },
+                {
+                  "type": "warning",
+                  "text": "The `invalid` output also carries the original value. Leave it disconnected to discard invalid messages. Schema validation preserves extra fields."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "scripts",
+            "canvas",
+            "quick-start"
+          ]
+        },
+        {
+          "id": "scripts",
+          "title": "Scripts",
+          "summary": "The host-logic-v1 language processes one input value at a time. Write a short rule to forward only results that meet a threshold.",
+          "keywords": [
+            "host-logic-v1",
+            "script",
+            "programming",
+            "code",
+            "emit",
+            "drop",
+            "comparison",
+            "value",
+            "has",
+            "select",
+            "error"
+          ],
+          "sections": [
+            {
+              "title": "Set up a script",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Add a **Script** block, select **Open** and paste this example into `script`. It checks for a score, compares it to a threshold and sends two selected fields to the `true` output."
+                },
+                {
+                  "type": "code",
+                  "text": "if has(value, \"score\") and value.score >= 0.7 {\n  emit true select(value, \"score\", \"channel\");\n} else {\n  drop;\n}"
+                }
+              ]
+            },
+            {
+              "title": "Test two outcomes",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Enter this object into **Test input (JSON)** and select **Test without sending to graph**."
+                },
+                {
+                  "type": "code",
+                  "text": "{\"score\":0.8,\"channel\":\"C3\",\"batch\":12}"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "The result keeps `score` and `channel` and omits `batch`. Set the score to `0.5` and repeat the test. The `drop` result means none of the outputs received data."
+                }
+              ]
+            },
+            {
+              "title": "Read the rule",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "`value` refers to the entire input and `value.score` to one field. The `has` function distinguishes a missing key from a key with a `null` value.",
+                    "Combine conditions with `and`, `or` and `not`. Numeric comparisons do not automatically convert strings.",
+                    "The `emit` command sends an expression to a declared output. The `drop;` command discards all results for the current input, including earlier `emit` statements."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "text": "A script is limited to 8,192 characters and 16 emissions per input. Loops, imports, files and networking are unavailable. If you see an error, check the value types and semicolons after commands."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "logic",
+            "quick-start",
+            "module-sdk"
+          ]
+        },
+        {
+          "id": "modules",
+          "title": "Local modules",
+          "summary": "A .qmod file contains a program and a description of its interface. After installation you can reuse a package in multiple nodes, each with its own settings.",
+          "keywords": [
+            "module",
+            "install",
+            "package",
+            "qmod",
+            "explorer",
+            "add",
+            "active",
+            "catalog",
+            "library",
+            "Marketplace",
+            "engine"
+          ],
+          "sections": [
+            {
+              "title": "Install a package",
+              "blocks": [
+                {
+                  "type": "warning",
+                  "text": "An external module runs in a separate process with your user account’s permissions. Use packages from trusted sources. The engine’s privacy controls do not isolate third-party programs."
+                },
+                {
+                  "type": "steps",
+                  "items": [
+                    "Open **Workspace**. Use the **+** button in Explorer to add a module and choose **Add locally (.qmod)**.",
+                    "Select a file for your operating system and architecture. Check where it came from before confirming trust.",
+                    "A selected node appears on the canvas. Select **Open** to view its settings."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Add a second instance",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Right-click empty space on the canvas, search for the module by name and select it. Each node has its own process and state. Opening the same node in a separate window shows the same instance."
+                },
+                {
+                  "type": "note",
+                  "text": "Cards marked **Preview** help you check the layout of blocks and ports. They do not contain an executable package."
+                }
+              ]
+            },
+            {
+              "title": "Stop or remove a module",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Open the module’s menu in Explorer. **Make inactive** stops instances across all workspaces. **Make active** lets them run again with their saved settings."
+                },
+                {
+                  "type": "warning",
+                  "text": "**Delete module** removes the package from the library and its nodes and connections from every local project. To remove just one instance, select it on the canvas and press `Delete`."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "module-sdk",
+            "canvas",
+            "privacy"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Signals and recordings",
+      "articles": [
+        {
+          "id": "headset",
+          "title": "Neurointerface and LSL",
+          "summary": "Connect the eight-channel simulator or a Lab Streaming Layer (LSL) stream. The engine supports one active source at a time.",
+          "keywords": [
+            "headset",
+            "EEG",
+            "source",
+            "simulator",
+            "hardware",
+            "electrodes",
+            "channels",
+            "synchronization",
+            "liblsl",
+            "connection"
+          ],
+          "sections": [
+            {
+              "title": "Choose a source",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "**Without hardware.** Open **Neurointerface** and select **EEG simulator**. It generates eight channels at 256 Hz.",
+                    "**With a headset.** Start the manufacturer’s software that publishes the signal to LSL. In **Neurointerface**, select **Discover LSL** and choose a stream by name and `source_id`."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Discovery requires the `liblsl` library on your system. The engine does not install it automatically. The stream needs a non-empty `source_id`, 1 to 256 channels and a fixed positive sample rate."
+                }
+              ]
+            },
+            {
+              "title": "Set up electrodes",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Wait for the first samples and select **Configure headset**. For LSL, choose **Map channels**.",
+                    "Enter unique channel names in stream order, such as `C3, Cz, C4` for a three-channel recording. Check the order against the device software.",
+                    "Select at least one electrode on the diagram or in the list. Check sensitivity and select **Apply settings**."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "text": "Common average reference requires at least two selected electrodes. The engine subtracts the average across the selected channels before applying gain. The session and spectrogram receive the original stream without these changes."
+                }
+              ]
+            },
+            {
+              "title": "Send data to the canvas",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Choose **Add to canvas**. The engine creates a node bound to the current source. To bind an existing node after importing, copying or reconnecting, select **Use this source**."
+                },
+                {
+                  "type": "list",
+                  "items": [
+                    "`signal` sends an object containing samples, sample rate, electrode names and timestamps.",
+                    "`level` sends a number, the root mean square (RMS) of the processed values.",
+                    "`movement` sends a number from 0 to 1 after you apply a movement profile."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Align timestamps",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "With **Sync to local LSL clock** enabled, the engine pauses output if clock uncertainty is unavailable or exceeds the tolerance. Check the source status and **Maximum uncertainty**. The local LSL clock does not show UTC."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "calibration",
+            "sessions",
+            "troubleshooting"
+          ]
+        },
+        {
+          "id": "calibration",
+          "title": "Movement calibration",
+          "summary": "Run a short trial comparing rest with imagined movement of one hand. Send the result to your graph through the movement port.",
+          "keywords": [
+            "calibration",
+            "hand",
+            "fist",
+            "movement",
+            "motor imagery",
+            "rest",
+            "trial",
+            "profile",
+            "32 seconds"
+          ],
+          "sections": [
+            {
+              "title": "Prepare for the trial",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "In **Neurointerface**, connect a source sampling at 32 Hz or higher, choose electrodes and wait for a steady signal. You can rehearse the cues with the simulator. The generated signal is independent of motor imagery."
+                }
+              ]
+            },
+            {
+              "title": "Follow four pairs of cues",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Open **Calibration**. Select the left or right hand and choose **Start trial**.",
+                    "Keep your hands still. Follow the cues to relax or imagine closing the selected hand into a fist.",
+                    "Stay on this tab for 32 seconds. Each of the eight phases takes four seconds. If the signal stops or you leave the tab, restart the trial."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Read the result",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "The engine evaluates each pair using the other three and shows how many of the eight phases it identified correctly. If the states were too similar, check your electrode selection and repeat the trial."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "When the profile is available, select **Apply to movement**. A value near 0 corresponds to the rest center, and a value near 1 to the imagery center. Changing electrodes, reference or gain clears the profile."
+                },
+                {
+                  "type": "warning",
+                  "text": "The scale measures similarity to the two states in this trial. It cannot estimate the probability of movement, tell left from right or predict accuracy in the next session."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "headset",
+            "canvas",
+            "sessions"
+          ]
+        },
+        {
+          "id": "sessions",
+          "title": "Sessions and EDF",
+          "summary": "A session records the original signal from all channels. Recordings stay on your device. Select one from the saved sessions list to export an EDF file.",
+          "keywords": [
+            "record",
+            "session",
+            "file",
+            "edf",
+            "export",
+            "import",
+            "spectrogram",
+            "rms",
+            "frequency",
+            "simulator"
+          ],
+          "sections": [
+            {
+              "title": "Record a signal",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Select a source in **Neurointerface**. With no source connected, a test session uses a separate single-channel simulator at 256 Hz.",
+                    "Open **Session** and select **Start**. Check the source, channel count and sample rate. The frame count should increase.",
+                    "Select **Stop** and wait for the recording to appear under **Saved sessions (EDF)**."
+                  ]
+                },
+                {
+                  "type": "warning",
+                  "text": "Until you stop recording, the data is held in memory. A crash can lose the recording. The limit is 16 million values across all channels combined. Changing the source, channel count or sample rate interrupts recording."
+                }
+              ]
+            },
+            {
+              "title": "Read the metrics",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "RMS shows the root mean square of the signal. Native peak frequency and quality metrics require a single channel at 256 Hz. For other formats, use the raw recording and RMS."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "The **Spectrogram** shows the first channel of the current source. Limiting the signal display rate in performance settings changes screen updates while preserving the input sample rate."
+                }
+              ]
+            },
+            {
+              "title": "Exchange files",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "To save a copy, select a session and choose **Export selected EDF**.",
+                    "To add an existing recording, stop the current session, select **Import EDF** and choose a file."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "text": "Use plain EDF with equal channel sample rates and a known record count. EDF+, BDF and annotations are unsupported. Export rounds values to 16-bit samples."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "headset",
+            "privacy",
+            "troubleshooting"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Settings and help",
+      "articles": [
+        {
+          "id": "shortcuts",
+          "title": "Keyboard shortcuts",
+          "summary": "Switch tabs, add nodes and connect ports from the keyboard. These are the default key combinations.",
+          "keywords": [
+            "keyboard",
+            "navigation",
+            "commands",
+            "shortcuts",
+            "bindings",
+            "tabs",
+            "focus",
+            "Ctrl",
+            "Shift",
+            "customize"
+          ],
+          "sections": [
+            {
+              "title": "Navigate the app",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "`Ctrl+P` opens command search. Press the down arrow to move to the results.",
+                    "`Ctrl+T` opens the section list for a new tab. `Ctrl+W` closes the current tab.",
+                    "`Ctrl+Tab` moves to the next tab and `Ctrl+Shift+Tab` moves to the previous one.",
+                    "`Ctrl+O` opens the workspace manager. `Ctrl+S` saves changes."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Control the canvas",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "`Alt+1` focuses the canvas. `Tab` and `Shift+Tab` move focus between controls.",
+                    "`Ctrl+Shift+B` adds a neurointerface. `Ctrl+Shift+M` opens module search.",
+                    "Press `Enter` or `Space` on an output and then on an input to connect them. `Esc` cancels the selection.",
+                    "`Shift+F10` opens the context menu. Arrow keys move the selected node. Hold `Shift` to move one pixel at a time."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Change a shortcut",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Go to **Settings → Navigation**. Press `Ctrl+F` and find a command by name or key combination.",
+                    "Select the command, press the new combination and check that it is available.",
+                    "Confirm with `Ctrl+Enter`. To keep the existing shortcut, press `Esc`."
+                  ]
+                }
+              ]
+            }
+          ],
+          "related": [
+            "canvas",
+            "workspaces",
+            "headset"
+          ]
+        },
+        {
+          "id": "privacy",
+          "title": "Data privacy",
+          "summary": "By default, projects and recordings are processed locally. You can manage external requests and optional diagnostics separately in settings.",
+          "keywords": [
+            "privacy",
+            "settings",
+            "network",
+            "permission",
+            "consent",
+            "audit",
+            "external data",
+            "local",
+            "offline",
+            "documentation",
+            "help"
+          ],
+          "sections": [
+            {
+              "title": "Review permissions",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Open **Settings → Data privacy**. **Allow data outside the app** controls application requests to external services, including the catalog, sign-in and documentation updates."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Crash reports and usage metrics have separate settings. This build saves your choices locally. There is currently no diagnostics upload service."
+                },
+                {
+                  "type": "warning",
+                  "text": "Turning off external requests leaves requests already sent in effect. Installed third-party modules run in separate processes and can access the network independently."
+                }
+              ]
+            },
+            {
+              "title": "Read the guide offline",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Go to **Settings → Documentation** or **Help → Documentation**. A saved or bundled copy is immediately available. Search runs on your device."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "When you allow external requests, the engine checks the NerveGears website for updates as you open the guide. Select **Refresh** to try again. You can keep reading the local copy with the permission turned off."
+                }
+              ]
+            },
+            {
+              "title": "Check the log",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "The `logs/outbound.jsonl` file in the local application data directory records request destinations, field names, size and outcome. Review log contents before sharing with others. Keep exported recordings separate from public projects."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "modules",
+            "import-export",
+            "troubleshooting"
+          ]
+        },
+        {
+          "id": "troubleshooting",
+          "title": "Troubleshooting",
+          "summary": "Start with the symptom you see. Check the source, data path and port types separately to find where the signal stops.",
+          "keywords": [
+            "error",
+            "not working",
+            "empty",
+            "missing",
+            "dependencies",
+            "help",
+            "no signal",
+            "recovery",
+            "refresh",
+            "problem",
+            "diagnostics"
+          ],
+          "sections": [
+            {
+              "title": "Nothing changes on the canvas",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "Open **Visual work** and start playback on the left block. If the numbers change, built-in replay is working.",
+                    "In your project, check that the source and receiver are enabled. Verify that blocks are visible in **View** and that the module is active in Explorer.",
+                    "Check the input and output types, then review the IF or filter condition. In the editor, use **Test without sending to graph** with a sample of the expected data structure. A `drop` result means the block discarded the message."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "LSL cannot find the headset",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "Check that `liblsl` is installed and restart the engine after installation. Ensure the device software publishes a stream with a non-empty `source_id`. Select **Discover LSL** again. To test the canvas separately, choose **EEG simulator**."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "If you can see the stream but receive no output, open the node and select **Use this source**. If clock sync is on, check the clock uncertainty. If the level is zero, review your channel selection and common average reference."
+                }
+              ]
+            },
+            {
+              "title": "A project or recording will not open",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "For `.qwork`, check the required module versions. The project file excludes executable modules. For a folder import, select the directory containing `manifest.json`.",
+                    "For EDF, check that all channels have the same rate and that the file is plain EDF without annotations. Renaming the file extension does not change the data format."
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "The guide does not update",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "When external requests are off, the app reads the local copy. To get new articles from the website, check your connection and permission in **Settings → Data privacy**. Return to **Documentation** and select **Refresh**."
+                }
+              ]
+            }
+          ],
+          "related": [
+            "headset",
+            "modules",
+            "privacy"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Development",
+      "articles": [
+        {
+          "id": "module-sdk",
+          "title": "Build a module",
+          "summary": "Build the Local Gain C++ example and check how it processes a single number. The Linux x64 template requires Python 3, CMake 3.21 or later and a C++17 compiler.",
+          "keywords": [
+            "SDK",
+            "development",
+            "C++",
+            "template",
+            "manifest",
+            "process-v1",
+            "API",
+            "qmod.py",
+            "Local Gain",
+            "build",
+            "protocol"
+          ],
+          "sections": [
+            {
+              "title": "Create a project",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "text": "In **Workspace**, open the **+** menu for adding a module and choose **Create locally**. Select an empty folder. The engine adds `main.cpp`, `manifest.json`, `CMakeLists.txt`, `qmod.py` and SDK files."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Open a terminal in this folder. The first command checks the project, and the second builds the package."
+                },
+                {
+                  "type": "code",
+                  "text": "python3 qmod.py check .\npython3 qmod.py build ."
+                }
+              ]
+            },
+            {
+              "title": "Check the result",
+              "blocks": [
+                {
+                  "type": "steps",
+                  "items": [
+                    "In the add module menu, choose **Add locally (.qmod)** and select `dist/local-gain-0.1.0.qmod`.",
+                    "Confirm installation of your own package. Open the new **Local Gain** instance.",
+                    "Set `Gain` to 2 and `Sample` to 3, then press `Run`. The expected result is 6."
+                  ]
+                },
+                {
+                  "type": "note",
+                  "text": "For your own module, change the ID, name, description and version in the manifest. Keep port and control IDs stable so references in existing projects continue to work."
+                }
+              ]
+            },
+            {
+              "title": "Distinguish the API layers",
+              "blocks": [
+                {
+                  "type": "list",
+                  "items": [
+                    "`internal` describes connections between instances through ports. The address combines `workspaceId`, `instanceId` and `portId`. A module writes to its own output and the engine selects the recipients.",
+                    "`middle` connects a module to the engine. In `process-v1`, the process sends one JSON message per line over standard streams or TCP. The protocol starts with `ready` and `init`.",
+                    "`external` covers engine integrations with third-party clients and services. The developer tool `tools/qualia_ai_api.py` works with documents offline."
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "text": "This example sends one number through the declared `output` port. Connections on the canvas determine where it goes."
+                },
+                {
+                  "type": "code",
+                  "text": "{\"type\":\"output\",\"port\":\"output\",\"value\":6,\"hops\":31}"
+                }
+              ]
+            }
+          ],
+          "related": [
+            "modules",
+            "logic",
+            "scripts"
+          ]
+        }
+      ]
+    }
+  ]
+}

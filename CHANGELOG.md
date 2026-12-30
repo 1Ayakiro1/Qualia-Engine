@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.2-dev.11] 2026-12-30
+
+- Create and edit workspaces in a single dialog with stable labels, inline limits, keyboard submission and a direct return to the manager.
+- Read and search the Russian or English [Qualia guide](docs/DOCUMENTATION.md) in Settings or Help. Preview both branches of Visual work and open the editable example directly.
+- Keep a bundled guide and a last-known-good local copy. With external transfers enabled, refresh from the same validated articles that power nervegears.ru.
+
 ## [0.5.2-dev.10] 2026-12-27
 
 - Match the color of both wire ends and drag previews to the junction dot. Route canvas zoom by hover even when a sidebar field keeps keyboard focus.

@@ -4,8 +4,8 @@
   "generatedBy": "scripts/generate_version_lock.py",
   "engine": {
     "name": "Qualia Engine",
-    "version": "0.5.2-dev.10",
-    "coreVersion": "0.5.2-dev.10",
+    "version": "0.5.2-dev.11",
+    "coreVersion": "0.5.2-dev.11",
     "coreAbi": 3,
     "apiVersion": "1.1.0"
   },
@@ -127,7 +127,7 @@
         ]
       },
       "external": {
-        "version": "1.0.0",
+        "version": "1.1.0",
         "scope": "engine-to-third-party",
         "owner": "integration-adapter",
         "bindings": {
@@ -151,6 +151,21 @@
             "direction": "outbound",
             "authorization": "auth-session-and-rls"
           },
+          "documentation": {
+            "version": "1.0.0",
+            "direction": "outbound",
+            "authorization": "external-data-opt-in",
+            "transport": "https",
+            "origin": "https://nervegears.ru",
+            "method": "GET",
+            "resources": [
+              "/docs/content.json",
+              "/docs/content.en.json"
+            ],
+            "schema": 1,
+            "maxBytes": 524288,
+            "runtimeControl": false
+          },
           "lslAcquisition": {
             "version": "0.2.0",
             "direction": "inbound-user-selected",
@@ -170,7 +185,8 @@
         "implemented": [
           "local-development-api",
           "supabase-auth-and-catalog-adapters",
-          "optional-host-lsl-acquisition"
+          "optional-host-lsl-acquisition",
+          "optional-documentation-feed"
         ],
         "notImplemented": [
           "public-http-control-server",

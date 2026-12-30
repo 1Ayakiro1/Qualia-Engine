@@ -406,7 +406,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get privacyExternalDataDescription =>
-      'Включить вход через Supabase, каталог, обложки и явную публикацию. Выключение блокирует новые HTTP-запросы приложения, но не изолирует установленные модули и не отменяет уже отправленные запросы.';
+      'Включить вход через Supabase, каталог, обложки, обновления документации и явную публикацию. Выключение блокирует новые HTTP-запросы приложения, но не изолирует установленные модули и не отменяет уже отправленные запросы.';
 
   @override
   String get privacyOutboundLog =>
@@ -534,6 +534,97 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get workspaceCreate => 'Новый воркспейс';
+
+  @override
+  String get workspaceCreateAction => 'Создать';
+
+  @override
+  String get workspaceNameHint => 'Например, анализ ЭЭГ';
+
+  @override
+  String get workspaceDescriptionHint => 'Цель проекта или заметки для команды';
+
+  @override
+  String get workspaceOptional => 'необязательно';
+
+  @override
+  String get docsSearch => 'Поиск по документации';
+
+  @override
+  String get docsContents => 'Содержание';
+
+  @override
+  String get docsOnPage => 'На этой странице';
+
+  @override
+  String get docsLinkCopied => 'Ссылка скопирована';
+
+  @override
+  String get docsCopyFailed => 'Не удалось скопировать в буфер обмена.';
+
+  @override
+  String get docsOpenExample => 'Открыть Visual work';
+
+  @override
+  String get docsFirstWindow => 'Окно 1';
+
+  @override
+  String get docsSecondWindow => 'Окно 2';
+
+  @override
+  String get docsEeg => 'ЭЭГ';
+
+  @override
+  String get docsUpdated => 'Документация обновлена';
+
+  @override
+  String get docsNothingFound => 'Статей не найдено';
+
+  @override
+  String get docsTrySearch => 'Попробуйте другое слово или очистите поиск.';
+
+  @override
+  String get docsReadNext => 'По теме';
+
+  @override
+  String get docsOpenOnSite => 'Открыть статью на сайте';
+
+  @override
+  String get docsRefresh => 'Обновить';
+
+  @override
+  String get docsLoading => 'Обновляем…';
+
+  @override
+  String get docsOffline => 'Локальная копия';
+
+  @override
+  String get docsOfflineHelp =>
+      'Чтобы обновлять статьи с nervegears.ru, разрешите передачу данных в настройках приватности.';
+
+  @override
+  String get docsUpdateFailed => 'Сайт недоступен. Открыта локальная копия.';
+
+  @override
+  String get docsUnavailable => 'Не удалось открыть документацию.';
+
+  @override
+  String get docsLaunchFailed => 'Не удалось открыть статью в браузере.';
+
+  @override
+  String get docsCodeCopied => 'Код скопирован';
+
+  @override
+  String get docsNote => 'Примечание';
+
+  @override
+  String get docsWarning => 'Важно';
+
+  @override
+  String get docsPrevious => 'Предыдущая статья';
+
+  @override
+  String get docsNext => 'Следующая статья';
 
   @override
   String get workspaceEdit => 'Редактировать воркспейс';

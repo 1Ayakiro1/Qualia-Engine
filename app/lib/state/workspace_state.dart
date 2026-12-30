@@ -920,8 +920,10 @@ class WorkspaceController extends Notifier<WorkspaceState> {
 
   String createProject(String name, {String description = ''}) {
     final cleaned = name.trim();
-    if (cleaned.isEmpty || cleaned.length > 80) {
-      throw const FormatException('Invalid workspace name.');
+    if (cleaned.isEmpty ||
+        cleaned.length > WorkspaceProject.maxNameLength ||
+        description.trim().length > WorkspaceProject.maxDescriptionLength) {
+      throw const FormatException('Invalid workspace name or description.');
     }
     final project = WorkspaceProject(
       id: WorkspaceId.create('workspace'),
@@ -952,8 +954,10 @@ class WorkspaceController extends Notifier<WorkspaceState> {
 
   void editProject(String id, String name, String description) {
     final cleaned = name.trim();
-    if (cleaned.isEmpty || cleaned.length > 80) {
-      throw const FormatException('Invalid workspace name.');
+    if (cleaned.isEmpty ||
+        cleaned.length > WorkspaceProject.maxNameLength ||
+        description.trim().length > WorkspaceProject.maxDescriptionLength) {
+      throw const FormatException('Invalid workspace name or description.');
     }
     _namedProjects.add(id);
     state = state.copyWith(
