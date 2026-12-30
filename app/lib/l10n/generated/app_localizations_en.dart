@@ -10,6 +10,434 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get headset => 'Neurointerface';
+
+  @override
+  String get eegReplay => 'EEG replay';
+
+  @override
+  String get eegReplayHelp =>
+      'The left and right electrode pairs share 100% of the measured 8–12 Hz power. Each packet represents one second of EEG, with a new window every 0.5 s. The higher value selects a branch; it does not predict hand movement.';
+
+  @override
+  String get visualWorkDescription =>
+      'EEG replay · Compare 8–12 Hz power on the left and right, then follow the selected branch to its script.';
+
+  @override
+  String get headsetSetup => 'Configure headset';
+
+  @override
+  String get headsetChoose => 'Select a headset';
+
+  @override
+  String get headsetWaiting => 'Waiting for samples…';
+
+  @override
+  String get headsetLost =>
+      'Signal interrupted. Check the source and reconnect if needed.';
+
+  @override
+  String get headsetStorage =>
+      'Could not read or save the profile. Current settings apply to this connection.';
+
+  @override
+  String get headsetDisconnect => 'Disconnect';
+
+  @override
+  String get headsetBind => 'Use this source';
+
+  @override
+  String get headsetConnectInput => 'Connect to input';
+
+  @override
+  String get headsetUnbind => 'Unlink source';
+
+  @override
+  String get headsetAdd => 'Add to canvas';
+
+  @override
+  String get headsetPorts =>
+      'Connect signal to an object input, level to a numeric input (RMS), or movement to a numeric input after calibration.';
+
+  @override
+  String get headsetChannels => 'Electrodes';
+
+  @override
+  String get headsetLabels =>
+      'Channel labels in stream order, separated by commas';
+
+  @override
+  String get headsetEditLabels => 'Map channels';
+
+  @override
+  String get headsetLabelsError =>
+      'Enter one unique label per channel, up to 16 characters each.';
+
+  @override
+  String get headsetAll => 'Select all';
+
+  @override
+  String get headsetGain => 'Sensitivity';
+
+  @override
+  String get headsetAverage => 'Common average reference';
+
+  @override
+  String get headsetSync => 'Sync to local LSL clock';
+
+  @override
+  String get headsetTolerance => 'Maximum uncertainty';
+
+  @override
+  String get headsetOffset => 'Timestamp adjustment';
+
+  @override
+  String get headsetClock => 'LSL offset / uncertainty';
+
+  @override
+  String get headsetUnlocked =>
+      'Waiting for clock sync. Output paused. Check the tolerance or turn off sync.';
+
+  @override
+  String get headsetSave => 'Apply settings';
+
+  @override
+  String get headsetReset => 'Restore defaults';
+
+  @override
+  String get headsetRecalibrate =>
+      'Changing electrodes, reference or gain clears the movement profile.';
+
+  @override
+  String get calibration => 'Calibration';
+
+  @override
+  String get trialTitle => 'Motor imagery';
+
+  @override
+  String get trialIntro =>
+      'Keep your hands still. Alternate between rest and imagining a fist closing. Four pairs of cues take 32 seconds. Stay on this tab.';
+
+  @override
+  String get trialDemo =>
+      'Simulator: rehearse the cues. The generated signal does not respond to imagery.';
+
+  @override
+  String get trialRate => 'This trial needs at least 32 Hz.';
+
+  @override
+  String get trialStart => 'Start trial';
+
+  @override
+  String get trialStop => 'Stop trial';
+
+  @override
+  String get trialLeft => 'Left hand';
+
+  @override
+  String get trialRight => 'Right hand';
+
+  @override
+  String get trialRest => 'Relax your hands';
+
+  @override
+  String get trialImagine => 'Imagine closing your fist';
+
+  @override
+  String get trialInterrupted =>
+      'The signal changed or stopped. Start a new trial.';
+
+  @override
+  String get trialResult => 'Correctly identified phases (held-out pairs)';
+
+  @override
+  String get trialWeak =>
+      'Rest and imagery were not distinct enough. Check electrode selection and try again.';
+
+  @override
+  String get trialApply => 'Apply to movement';
+
+  @override
+  String get trialClear => 'Clear calibration';
+
+  @override
+  String get trialActive => 'Movement profile active';
+
+  @override
+  String get tabNext => 'Next tab';
+
+  @override
+  String get tabPrevious => 'Previous tab';
+
+  @override
+  String get tabClose => 'Close active tab';
+
+  @override
+  String get tabCreate => 'Open tab picker';
+
+  @override
+  String get focusCanvas => 'Focus workspace canvas';
+
+  @override
+  String get resizePane => 'Resize pane with Left and Right arrows';
+
+  @override
+  String get headsetShortcut => 'Add neurointerface';
+
+  @override
+  String get renderPerformance => 'Performance';
+
+  @override
+  String get renderBackend => 'Graphics backend (Linux)';
+
+  @override
+  String get renderRestart =>
+      'Applies after restarting the app. Impeller is experimental; if startup fails, delete ~/.config/com.ayakiro.bci_engine/render-backend to restore Auto.';
+
+  @override
+  String get renderDescription =>
+      'Presentation settings do not change signal acquisition or processing clocks.';
+
+  @override
+  String get renderBackendDescription =>
+      'Auto uses the Flutter default. Skia and Impeller use your system graphics driver.';
+
+  @override
+  String get renderQuality => 'Canvas grid quality';
+
+  @override
+  String get renderQualityDescription =>
+      'Performance shows only the coarse grid. Balanced and Quality retain all grid levels.';
+
+  @override
+  String get renderBalanced => 'Balanced';
+
+  @override
+  String get renderHigh => 'Quality';
+
+  @override
+  String get renderAuto => 'Auto';
+
+  @override
+  String get renderFrameRate => 'Live signal update rate';
+
+  @override
+  String get renderFrameRateDescription =>
+      'Caps session metrics and spectrogram updates only. Canvas interaction and app animations still follow display timing.';
+
+  @override
+  String get lslUnavailable =>
+      'LSL is unavailable: install liblsl and restart the app.';
+
+  @override
+  String get lslSearching => 'LSL: working…';
+
+  @override
+  String get lslDiscoveryHint =>
+      'Discover LSL streams on your local network when needed.';
+
+  @override
+  String get lslDiscover => 'Discover LSL';
+
+  @override
+  String get lslOpenFailed => 'Could not open the LSL stream.';
+
+  @override
+  String lslFound(int count) {
+    return 'LSL: $count stream(s) found';
+  }
+
+  @override
+  String get savedSessions => 'Saved sessions (EDF)';
+
+  @override
+  String signalSourceDescription(String source, int channels, String rate) {
+    return 'Source: $source · $channels ch · $rate Hz';
+  }
+
+  @override
+  String get importEdf => 'Import EDF';
+
+  @override
+  String get exportEdf => 'Export selected EDF';
+
+  @override
+  String get workspaceCanvasHints => 'Canvas hints';
+
+  @override
+  String get sceneCreateGroup => 'Create group';
+
+  @override
+  String get sceneEditGroup => 'Edit group';
+
+  @override
+  String get sceneGroupName => 'Group name';
+
+  @override
+  String get sceneMoveToGroup => 'Move to group';
+
+  @override
+  String get sceneRemoveFromGroup => 'Remove from group';
+
+  @override
+  String get sceneDissolveGroup => 'Dissolve group';
+
+  @override
+  String get workspaceObjectVisible => 'Visible on canvas';
+
+  @override
+  String get inspectorVisible => 'On canvas';
+
+  @override
+  String get inspectorCanvas => 'Canvas size';
+
+  @override
+  String get inspectorWidth => 'Width';
+
+  @override
+  String get inspectorHeight => 'Height';
+
+  @override
+  String get inspectorApply => 'Apply';
+
+  @override
+  String get inspectorLimits => '2,000 to 100,000 pixels per axis';
+
+  @override
+  String get workspaceObjectGeometry => 'Position and size';
+
+  @override
+  String get canvasEraser => 'Eraser';
+
+  @override
+  String get canvasBrush => 'Brush';
+
+  @override
+  String get canvasBrushColor => 'Brush color';
+
+  @override
+  String get canvasColorWhite => 'White';
+
+  @override
+  String get canvasColorBlack => 'Black';
+
+  @override
+  String get canvasDiameter => 'Diameter';
+
+  @override
+  String get workspaceSave => 'Save workspace';
+
+  @override
+  String get workspaceSaved => 'Workspace saved';
+
+  @override
+  String get sceneSelection => 'SCENE OBJECTS';
+
+  @override
+  String get sceneCollapse => 'Collapse scene selection';
+
+  @override
+  String get sceneExpand => 'Expand scene selection';
+
+  @override
+  String get sceneNoObjects => 'No objects found';
+
+  @override
+  String get sceneSelectObject => 'Select an object';
+
+  @override
+  String get workspaceSaveFailed =>
+      'Could not save the workspace. Your draft is still available.';
+
+  @override
+  String get canvasFullscreen => 'Fullscreen canvas';
+
+  @override
+  String get canvasExitFullscreen => 'Exit canvas fullscreen';
+
+  @override
+  String get canvasScreenshot => 'Save canvas screenshot';
+
+  @override
+  String get canvasScreenshotSaved => 'Canvas screenshot saved';
+
+  @override
+  String get canvasScreenshotFailed => 'Could not save the canvas screenshot.';
+
+  @override
+  String get workspaceUnsavedTitle => 'Save workspace changes?';
+
+  @override
+  String get workspaceUnsavedMessage =>
+      'Your workspace has unsaved changes. Save them before closing, or discard changes since the last save.';
+
+  @override
+  String get workspaceDiscard => 'Don\'t save';
+
+  @override
+  String get workspaceUndoNotice => 'Action undone';
+
+  @override
+  String get workspaceRedoNotice => 'Action redone';
+
+  @override
+  String get privacyDataTitle => 'Data privacy';
+
+  @override
+  String get privacyDataDescription =>
+      'Local processing is the default. Optional diagnostics are disabled until you explicitly enable them.';
+
+  @override
+  String get privacyCrashReports => 'Crash reports';
+
+  @override
+  String get privacyCrashReportsDescription =>
+      'Allow anonymized crash diagnostics to be prepared for an external reporting service. No report is sent by this build.';
+
+  @override
+  String get privacyMetrics => 'Usage metrics';
+
+  @override
+  String get privacyMetricsDescription =>
+      'Consent to optional usage metrics. This build has no metrics upload service and sends no metrics.';
+
+  @override
+  String get privacyExternalData => 'Allow data outside the app';
+
+  @override
+  String get privacyExternalDataDescription =>
+      'Enable Supabase sign-in, catalog, covers, documentation updates and explicit publishing. Off blocks new application HTTP requests. It does not sandbox installed modules or cancel requests already sent.';
+
+  @override
+  String get privacyOutboundLog =>
+      'Outbound audit: logs/outbound.jsonl in the local app data directory. Records destination, field names, byte count and response/failure, never field values or tokens. Browser sign-in is recorded as a handoff, not a completed transfer. See docs/DATA_PRIVACY.md.';
+
+  @override
+  String get workspaceHideFully => 'Hide completely';
+
+  @override
+  String get workspaceShowFully => 'Show completely';
+
+  @override
+  String get railBottomZone => 'Bottom of rail';
+
+  @override
+  String get railUnusedItems => 'Unused items';
+
+  @override
+  String get railUsedItems => 'On the rail';
+
+  @override
+  String get railPinBottom => 'Move to bottom';
+
+  @override
+  String get railPinTop => 'Move to top';
+
+  @override
+  String get railDragHint =>
+      'Drag buttons into the rail to add or reorder them. Drag back here to remove. Click to toggle; Alt + ↑ / ↓ moves a focused button.';
+
+  @override
   String get logicBlocks => 'Logic blocks';
 
   @override
@@ -108,6 +536,98 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspaceCreate => 'New workspace';
 
   @override
+  String get workspaceCreateAction => 'Create';
+
+  @override
+  String get workspaceNameHint => 'For example, EEG analysis';
+
+  @override
+  String get workspaceDescriptionHint => 'Project goals or notes for your team';
+
+  @override
+  String get workspaceOptional => 'optional';
+
+  @override
+  String get docsSearch => 'Search documentation';
+
+  @override
+  String get docsContents => 'Contents';
+
+  @override
+  String get docsOnPage => 'On this page';
+
+  @override
+  String get docsLinkCopied => 'Link copied';
+
+  @override
+  String get docsCopyFailed => 'Could not copy to the clipboard.';
+
+  @override
+  String get docsOpenExample => 'Open Visual work';
+
+  @override
+  String get docsFirstWindow => 'Window 1';
+
+  @override
+  String get docsSecondWindow => 'Window 2';
+
+  @override
+  String get docsEeg => 'EEG';
+
+  @override
+  String get docsUpdated => 'Documentation updated';
+
+  @override
+  String get docsNothingFound => 'No articles found';
+
+  @override
+  String get docsTrySearch => 'Try another term or clear the search.';
+
+  @override
+  String get docsReadNext => 'Related articles';
+
+  @override
+  String get docsOpenOnSite => 'Open article on the website';
+
+  @override
+  String get docsRefresh => 'Refresh';
+
+  @override
+  String get docsLoading => 'Updating…';
+
+  @override
+  String get docsOffline => 'Local copy';
+
+  @override
+  String get docsOfflineHelp =>
+      'Allow external data in privacy settings to update articles from nervegears.ru.';
+
+  @override
+  String get docsUpdateFailed =>
+      'The website is unavailable. Showing a local copy.';
+
+  @override
+  String get docsUnavailable => 'Could not load documentation.';
+
+  @override
+  String get docsLaunchFailed => 'Could not open the article in your browser.';
+
+  @override
+  String get docsCodeCopied => 'Code copied';
+
+  @override
+  String get docsNote => 'Note';
+
+  @override
+  String get docsWarning => 'Important';
+
+  @override
+  String get docsPrevious => 'Previous article';
+
+  @override
+  String get docsNext => 'Next article';
+
+  @override
   String get workspaceEdit => 'Edit workspace';
 
   @override
@@ -119,7 +639,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get workspaceImport => 'Import workspace';
+  String get workspaceImportFile => 'Import from file';
+
+  @override
+  String get workspaceImportFolder => 'Import from folder';
+
+  @override
+  String get workspaceExportFolder => 'Export to folder';
+
+  @override
+  String get workspaceCurrent => 'Current';
 
   @override
   String get workspaceExport => 'Export / share';
@@ -182,10 +711,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navigationEditableHint =>
-      'Click a combination to change it, then Save or Ctrl+Enter to confirm. Changes are saved and apply to controls and menus. Esc cancels capture; Reset restores defaults.';
+      'Select a command to change its shortcut.';
 
   @override
-  String get navigationReset => 'Reset shortcuts';
+  String get navigationSearch => 'Search commands or shortcuts';
+
+  @override
+  String get navigationChanged => 'Modified';
+
+  @override
+  String get navigationNoResults =>
+      'No commands found. Check the name or shortcut.';
+
+  @override
+  String get navigationNoChanges => 'All shortcuts use their defaults.';
+
+  @override
+  String get navigationReset => 'Reset all';
+
+  @override
+  String get navigationRestore => 'Restore default shortcut';
+
+  @override
+  String get navigationResetQuestion =>
+      'Restore the default shortcuts for all commands?';
+
+  @override
+  String get navigationCaptureHint => 'Ctrl+Enter: save · Esc: cancel';
+
+  @override
+  String navigationInUse(String command) {
+    return 'Already assigned to “$command”';
+  }
 
   @override
   String get navigationConflict =>
@@ -347,7 +904,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspaceResizeNode => 'Drag to resize module';
 
   @override
-  String get workspaceSelectHint => 'Shift + click to select multiple modules';
+  String get workspaceSelectHint =>
+      'Shift / Alt + click — select multiple; Space + drag — pan canvas';
+
+  @override
+  String get workspaceCopy => 'Copy';
+
+  @override
+  String get workspaceCut => 'Cut';
+
+  @override
+  String get workspacePaste => 'Paste';
+
+  @override
+  String get workspaceMoveJunction => 'Move point';
+
+  @override
+  String get workspaceClipboardFailed =>
+      'Could not copy or paste nodes. Check module availability and scene size.';
 
   @override
   String get textSupabaseAuthIsUnavailable0 => 'Supabase Auth is unavailable.';
@@ -1410,11 +1984,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Drag a module from Explorer or right-click → Add';
 
   @override
-  String get textReturnToModules304 => 'Return to modules';
+  String get textReturnToModules304 => 'Return to start';
 
   @override
   String get textMMBDragToPanWheelToZoom305 =>
-      'MMB / drag to pan · wheel to zoom · F to frame';
+      'MMB to pan · Ctrl + wheel to zoom · F to frame';
 
   @override
   String get textSelectAnOppositePortEscToCancel306 =>
@@ -2028,7 +2602,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceSimulatorDescription =>
-      'Built-in signal generator (256 Hz, 8 channels). Used for development without hardware.';
+      'Built-in signal generator (256 Hz, 1 channel). Used for development without hardware.';
 
   @override
   String get deviceBoardDescription =>

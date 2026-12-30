@@ -1,0 +1,17 @@
+{
+  "format": "qualia-module",
+  "schemaVersion": 1,
+  "runtime": "process-v1",
+  "platform": "linux-x64",
+  "id": "nerve-gears",
+  "name": "NerveGears · симуляция",
+  "version": "0.7.0",
+  "languages": ["Python", "C++"],
+  "description": "Синтетические команды, МРТ-модель мозга, Franka Panda и перенос трёх кубиков с упрощённой физикой.",
+  "launch": {"launcher": "python3", "executable": "main.py", "arguments": ["--qualia"]},
+  "ports": {"inputs": [], "outputs": []},
+  "ui": [
+    {"id": "show_window", "type": "button", "label": "Открыть симуляцию"},
+    {"id": "status", "type": "label", "label": "Состояние", "default": "Запуск отдельного окна"}
+  ]
+}

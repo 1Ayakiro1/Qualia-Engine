@@ -1,3 +1,5 @@
+import '../../core/theme/desktop_metrics.dart';
+import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 
 import 'package:flutter/material.dart';
@@ -35,7 +37,7 @@ const List<UserExtension> kUserExtensions = <UserExtension>[
     category: 'Signal',
     downloaded: true,
     active: true,
-    icon: Icons.graphic_eq,
+    icon: AppIcons.waveform,
   ),
   UserExtension(
     id: 'session-notes',
@@ -44,7 +46,7 @@ const List<UserExtension> kUserExtensions = <UserExtension>[
     category: 'Workflow',
     downloaded: true,
     active: false,
-    icon: Icons.sticky_note_2_outlined,
+    icon: AppIcons.note,
   ),
   UserExtension(
     id: 'neuro-dashboard',
@@ -53,7 +55,7 @@ const List<UserExtension> kUserExtensions = <UserExtension>[
     category: 'Visualization',
     downloaded: false,
     active: false,
-    icon: Icons.dashboard_customize_outlined,
+    icon: AppIcons.gridEdit,
   ),
   UserExtension(
     id: 'export-kit',
@@ -62,7 +64,7 @@ const List<UserExtension> kUserExtensions = <UserExtension>[
     category: 'Data',
     downloaded: false,
     active: false,
-    icon: Icons.file_download_outlined,
+    icon: AppIcons.download,
   ),
 ];
 
@@ -119,7 +121,7 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
                               active.name,
                               action,
                             ),
-                            Icons.auto_awesome_mosaic_outlined,
+                            AppIcons.grid,
                           ),
                         ),
                 ),
@@ -156,7 +158,7 @@ class _ExtensionInspector extends StatelessWidget {
             context.l10n.textEXTENSIONINSPECTOR409,
             style: TextStyle(
               color: context.palette.mutedText,
-              fontSize: 11,
+              fontSize: DesktopMetrics.caption,
               letterSpacing: 1,
               fontWeight: FontWeight.bold,
             ),
@@ -173,12 +175,12 @@ class _ExtensionInspector extends StatelessWidget {
             )
           else ...[
             Icon(extension!.icon, size: 26, color: context.palette.text),
-            const SizedBox(height: 12),
+            const SizedBox(height: DesktopMetrics.inset),
             Text(
               extension!.name,
               style: TextStyle(
                 color: context.palette.text,
-                fontSize: 17,
+                fontSize: DesktopMetrics.heading,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -190,13 +192,19 @@ class _ExtensionInspector extends StatelessWidget {
             const Spacer(),
             Text(
               'ID  ${extension!.id}',
-              style: TextStyle(color: context.palette.mutedText, fontSize: 12),
+              style: TextStyle(
+                color: context.palette.mutedText,
+                fontSize: DesktopMetrics.secondary,
+              ),
             ),
             Text(
               context.l10n.textCategoryArg0411(
                 (extension!.category).toString(),
               ),
-              style: TextStyle(color: context.palette.mutedText, fontSize: 12),
+              style: TextStyle(
+                color: context.palette.mutedText,
+                fontSize: DesktopMetrics.secondary,
+              ),
             ),
           ],
         ],
@@ -228,24 +236,21 @@ class _ExtensionDetails extends StatelessWidget {
                   extension.name,
                   style: TextStyle(
                     color: context.palette.text,
-                    fontSize: 24,
+                    fontSize: DesktopMetrics.pageTitle,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
               if (extension.downloaded)
-                Icon(
-                  Icons.download_done_outlined,
-                  color: context.palette.mutedText,
-                ),
+                Icon(AppIcons.downloaded, color: context.palette.mutedText),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           Text(
             context.hostLabel(extension.description),
             style: TextStyle(color: context.palette.mutedText, height: 1.45),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: DesktopMetrics.page),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -254,13 +259,13 @@ class _ExtensionDetails extends StatelessWidget {
                 label: extension.active
                     ? context.l10n.textDisable412
                     : context.l10n.textEnable413,
-                icon: extension.active ? Icons.pause : Icons.play_arrow,
+                icon: extension.active ? AppIcons.pause : AppIcons.play,
                 onPressed: () =>
                     onAction(extension.active ? 'Disable' : 'Enable'),
               ),
               _ExtensionAction(
                 label: context.l10n.textSettings414,
-                icon: Icons.settings_outlined,
+                icon: AppIcons.settings,
                 onPressed: () => onAction('Settings'),
               ),
             ],
@@ -268,16 +273,25 @@ class _ExtensionDetails extends StatelessWidget {
           const SizedBox(height: 30),
           Text(
             context.l10n.textExtensionDetails415,
-            style: TextStyle(color: context.palette.text, fontSize: 16),
+            style: TextStyle(
+              color: context.palette.text,
+              fontSize: DesktopMetrics.subheading,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           Text(
             'ID  ${extension.id}',
-            style: TextStyle(color: context.palette.mutedText, fontSize: 12),
+            style: TextStyle(
+              color: context.palette.mutedText,
+              fontSize: DesktopMetrics.secondary,
+            ),
           ),
           Text(
             context.l10n.textCategoryArg0416((extension.category).toString()),
-            style: TextStyle(color: context.palette.mutedText, fontSize: 12),
+            style: TextStyle(
+              color: context.palette.mutedText,
+              fontSize: DesktopMetrics.secondary,
+            ),
           ),
         ],
       ),
@@ -322,7 +336,7 @@ class _EmptyExtensions extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.extension_outlined,
+                AppIcons.puzzle,
                 size: compactHeight ? 30 : 40,
                 color: context.palette.mutedText,
               ),

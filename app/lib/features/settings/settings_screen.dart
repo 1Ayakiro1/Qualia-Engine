@@ -1,7 +1,11 @@
+import '../../core/theme/desktop_metrics.dart';
+import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 import '../common/desktop_menu.dart';
 
 import 'package:flutter/material.dart';
+
+import 'dart:io';
 
 import '../common/desktop_focus.dart';
 
@@ -10,18 +14,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_info.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/logging/log_entry.dart';
+import '../../core/privacy/privacy_preferences.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/render/render_preferences.dart';
+import '../../core/workspace/visual_work.dart';
+import '../../state/render_preferences.dart';
+import '../../state/workspace_state.dart';
+import 'documentation_panel.dart';
 import 'keyboard_shortcuts_panel.dart';
 import '../../l10n/locale_controller.dart';
 import '../../state/engine_provider.dart';
+import '../../core/auth/auth_service.dart';
 import '../common/widgets.dart';
 
 /// Settings workspace styled as a dedicated, two-column preferences panel.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, this.onBack, this.initialItem = 'General'});
+  const SettingsScreen({
+    super.key,
+    this.onBack,
+    this.initialItem = 'General',
+    this.onItemChanged,
+  });
 
   final VoidCallback? onBack;
+  final ValueChanged<String>? onItemChanged;
   final String initialItem;
 
   @override
@@ -33,18 +50,105 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool fullAccess = true;
   bool keepAwake = false;
   bool bottomPanel = false;
+  bool crashReports = false;
+  bool metrics = false;
+  bool externalData = false;
+  bool _privacyLoaded = false;
   late String selectedItem = widget.initialItem;
+  String _previousItem = 'General';
+  String? _articleId;
+  String _documentationQuery = '';
 
   @override
   void didUpdateWidget(covariant SettingsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialItem != widget.initialItem) {
+    if (oldWidget.initialItem != widget.initialItem &&
+        selectedItem != widget.initialItem) {
+      if (selectedItem != 'Documentation') _previousItem = selectedItem;
       selectedItem = widget.initialItem;
     }
   }
 
   @override
+  void initState() {
+    super.initState();
+    _loadPrivacy();
+  }
+
+  Future<void> _loadPrivacy() async {
+    final privacy = PrivacyPreferences.instance;
+    try {
+      await privacy.load();
+    } catch (_) {
+      logW(LogSource.settings, 'не удалось загрузить настройки приватности');
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      crashReports = privacy.crashReports;
+      metrics = privacy.metrics;
+      externalData = privacy.externalData;
+      _privacyLoaded = true;
+    });
+  }
+
+  Future<void> _savePrivacy(Future<void> Function() save) async {
+    if (!_privacyLoaded) return;
+    setState(() => _privacyLoaded = false);
+    try {
+      await save();
+    } catch (_) {
+      logW(LogSource.settings, 'не удалось сохранить настройки приватности');
+    } finally {
+      if (mounted) {
+        final privacy = PrivacyPreferences.instance;
+        setState(() {
+          crashReports = privacy.crashReports;
+          metrics = privacy.metrics;
+          externalData = privacy.externalData;
+          _privacyLoaded = true;
+        });
+      }
+    }
+  }
+
+  void _select(String item) {
+    if (selectedItem != 'Documentation') _previousItem = selectedItem;
+    if (item != 'Documentation') _documentationQuery = '';
+    setState(() => selectedItem = item);
+    widget.onItemChanged?.call(item);
+    logI(LogSource.settings, 'страница настроек: $item');
+  }
+
+  void _openExample() {
+    final graph = ref.read(workspaceProvider);
+    final controller = ref.read(workspaceProvider.notifier);
+    if (graph.offersVisualWork) {
+      controller.openVisualWork(context.l10n.visualWorkDescription);
+    } else if (graph.activeProjectId != VisualWork.id) {
+      controller.switchProject(VisualWork.id);
+    }
+    widget.onBack?.call();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (selectedItem == 'Documentation') {
+      final loaded = ref.watch(
+        workspaceProvider.select((graph) => graph.loaded),
+      );
+      return DocumentationPanel(
+        language: Localizations.localeOf(context).languageCode,
+        online: _privacyLoaded && externalData,
+        initialArticle: _articleId,
+        initialSearch: _documentationQuery,
+        onArticleChanged: (id) => _articleId = id,
+        onBack: widget.onBack,
+        onSettings: () => _select(_previousItem),
+        onPrivacy: () => _select('Privacy'),
+        onOpenExample: loaded && widget.onBack != null ? _openExample : null,
+      );
+    }
     final engine = ref.watch(engineProvider);
     final version = context.l10n.versionLabel(
       AppInfo.appName,
@@ -62,9 +166,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               width: compact ? 210 : 280,
               child: _PreferencesSidebar(
                 selected: selectedItem,
-                onSelected: (value) {
-                  setState(() => selectedItem = value);
-                  logI(LogSource.settings, 'страница настроек: $value');
+                onSelected: _select,
+                onDocumentation: (query) {
+                  _documentationQuery = query;
+                  _select('Documentation');
                 },
                 onBack: widget.onBack,
               ),
@@ -78,6 +183,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 fullAccess: fullAccess,
                 keepAwake: keepAwake,
                 bottomPanel: bottomPanel,
+                crashReports: crashReports,
+                metrics: metrics,
+                externalData: externalData,
+                privacyLoaded: _privacyLoaded,
                 onWorkspaceAccessChanged: (value) {
                   setState(() => workspaceAccess = value);
                   logI(
@@ -106,6 +215,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     'нижняя панель: ${value ? 'вкл' : 'выкл'}',
                   );
                 },
+                onCrashReportsChanged: (value) => _savePrivacy(
+                  () => PrivacyPreferences.instance.setCrashReports(value),
+                ),
+                onMetricsChanged: (value) => _savePrivacy(
+                  () => PrivacyPreferences.instance.setMetrics(value),
+                ),
+                onExternalDataChanged: (value) => _savePrivacy(() async {
+                  await PrivacyPreferences.instance.setExternalData(value);
+                  if (value) {
+                    try {
+                      await AuthService.instance.initialize();
+                      if (mounted) ref.invalidate(authUserProvider);
+                    } catch (_) {
+                      logW(
+                        LogSource.settings,
+                        'внешние интеграции не запущены',
+                      );
+                    }
+                  }
+                }),
               ),
             ),
           ],
@@ -115,76 +244,132 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
-class _PreferencesSidebar extends StatelessWidget {
+class _PreferencesSidebar extends StatefulWidget {
   const _PreferencesSidebar({
     required this.selected,
     required this.onSelected,
+    required this.onDocumentation,
     this.onBack,
   });
 
   final String selected;
   final ValueChanged<String> onSelected;
+  final ValueChanged<String> onDocumentation;
   final VoidCallback? onBack;
 
+  @override
+  State<_PreferencesSidebar> createState() => _PreferencesSidebarState();
+}
+
+class _PreferencesSidebarState extends State<_PreferencesSidebar> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   static const _personal = [
-    ('General', Icons.settings_outlined),
-    ('Import', Icons.download_outlined),
-    ('Appearance', Icons.wb_sunny_outlined),
-    ('Language', Icons.language),
-    ('Voice', Icons.mic_none_outlined),
-    ('Configuration', Icons.verified_user_outlined),
-    ('Personalization', Icons.history_outlined),
-    ('Navigation', Icons.navigation_outlined),
-    ('Account', Icons.account_circle_outlined),
+    ('General', AppIcons.settings),
+    ('Import', AppIcons.download),
+    ('Appearance', AppIcons.sun),
+    ('Language', AppIcons.globe),
+    ('Voice', AppIcons.microphone),
+    ('Configuration', AppIcons.shieldCheck),
+    ('Privacy', AppIcons.shieldCheck),
+    ('Personalization', AppIcons.history),
+    ('Navigation', AppIcons.cursor),
+    ('Performance', AppIcons.cpu),
+    ('Account', AppIcons.userCircle),
   ];
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: context.palette.background,
-    child: ScrollConfiguration(
-      behavior: const _NoGlow(),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(10, 14, 10, 28),
-        children: [
-          _SidebarBackButton(onPressed: onBack),
-          const SizedBox(height: 16),
-          Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: context.palette.panel,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.search, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration.collapsed(
-                      hintText: context.l10n.textSearch367,
+  Widget build(BuildContext context) {
+    final query = _search.text.trim().toLowerCase();
+    bool matches(String item) =>
+        item.toLowerCase().contains(query) ||
+        context.hostLabel(item).toLowerCase().contains(query);
+    final items = _personal.where((item) => matches(item.$1)).toList();
+    final docs = matches('Documentation');
+    void guide() => widget.onDocumentation(docs ? '' : _search.text.trim());
+    return ColoredBox(
+      color: context.palette.background,
+      child: ScrollConfiguration(
+        behavior: const _NoGlow(),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(10, 14, 10, 28),
+          children: [
+            _SidebarBackButton(onPressed: widget.onBack),
+            const SizedBox(height: DesktopMetrics.section),
+            Container(
+              height: DesktopMetrics.control,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: context.palette.panel,
+                borderRadius: DesktopMetrics.controlRadius,
+              ),
+              child: Row(
+                children: [
+                  const Icon(AppIcons.search, size: 18),
+                  const SizedBox(width: DesktopMetrics.gap),
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('settings search'),
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) {
+                        if (query.isEmpty) return;
+                        if (docs || items.isEmpty) {
+                          guide();
+                        } else {
+                          widget.onSelected(items.first.$1);
+                        }
+                      },
+                      decoration: InputDecoration.collapsed(
+                        hintText: context.l10n.textSearch367,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  if (_search.text.isNotEmpty)
+                    DesktopIconButton(
+                      icon: AppIcons.close,
+                      size: DesktopMetrics.inline,
+                      tooltip: context.l10n.textClearSearch455,
+                      onPressed: () => setState(_search.clear),
+                    ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
-          _SidebarGroup(
-            title: context.l10n.textPersonal368,
-            items: _personal,
-            selected: selected,
-            onSelected: onSelected,
-          ),
-          const SizedBox(height: 22),
-          Text(
-            context.l10n.textArchived369,
-            style: TextStyle(color: context.palette.mutedText),
-          ),
-        ],
+            const SizedBox(height: DesktopMetrics.gap),
+            _PreferenceNavButton(
+              label: docs ? 'Documentation' : context.l10n.docsSearch,
+              icon: AppIcons.book,
+              trailing: const Icon(
+                AppIcons.caretRight,
+                size: DesktopMetrics.smallIcon,
+              ),
+              onTap: guide,
+            ),
+            const SizedBox(height: DesktopMetrics.gap),
+            if (items.isNotEmpty)
+              _SidebarGroup(
+                title: context.l10n.textPersonal368,
+                items: items,
+                selected: widget.selected,
+                onSelected: widget.onSelected,
+              ),
+            const SizedBox(height: DesktopMetrics.section),
+            if (query.isEmpty)
+              Text(
+                context.l10n.textArchived369,
+                style: TextStyle(color: context.palette.mutedText),
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SidebarBackButton extends StatelessWidget {
@@ -194,7 +379,7 @@ class _SidebarBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _PreferenceNavButton(
     label: context.l10n.textBackToApp370,
-    icon: Icons.arrow_back,
+    icon: AppIcons.arrowBack,
     onTap: onPressed,
   );
 }
@@ -229,7 +414,7 @@ class _SidebarGroup extends StatelessWidget {
             selected: selected == item.$1,
             trailing: item.$1 == 'Account'
                 ? Icon(
-                    Icons.north_east,
+                    AppIcons.arrowUpRight,
                     size: 15,
                     color: context.palette.mutedText,
                   )
@@ -249,10 +434,17 @@ class _PreferencesContent extends ConsumerWidget {
     required this.fullAccess,
     required this.keepAwake,
     required this.bottomPanel,
+    required this.crashReports,
+    required this.metrics,
+    required this.externalData,
+    required this.privacyLoaded,
     required this.onWorkspaceAccessChanged,
     required this.onFullAccessChanged,
     required this.onKeepAwakeChanged,
     required this.onBottomPanelChanged,
+    required this.onCrashReportsChanged,
+    required this.onMetricsChanged,
+    required this.onExternalDataChanged,
   });
 
   final String version;
@@ -261,10 +453,17 @@ class _PreferencesContent extends ConsumerWidget {
   final bool fullAccess;
   final bool keepAwake;
   final bool bottomPanel;
+  final bool crashReports;
+  final bool metrics;
+  final bool externalData;
+  final bool privacyLoaded;
   final ValueChanged<bool> onWorkspaceAccessChanged;
   final ValueChanged<bool> onFullAccessChanged;
   final ValueChanged<bool> onKeepAwakeChanged;
   final ValueChanged<bool> onBottomPanelChanged;
+  final ValueChanged<bool> onCrashReportsChanged;
+  final ValueChanged<bool> onMetricsChanged;
+  final ValueChanged<bool> onExternalDataChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -273,15 +472,18 @@ class _PreferencesContent extends ConsumerWidget {
           ref.watch(localeProvider)?.languageCode ??
           Localizations.localeOf(context).languageCode;
       return ListView(
-        padding: const EdgeInsets.all(32),
+        padding: DesktopMetrics.pagePadding,
         children: [
-          Text(context.l10n.textLanguage382, style: TextStyle(fontSize: 30)),
-          const SizedBox(height: 16),
+          Text(
+            context.l10n.textLanguage382,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: DesktopMetrics.section),
           Text(context.l10n.chooseLanguage),
-          const SizedBox(height: 24),
+          const SizedBox(height: DesktopMetrics.page),
           DesktopPane(
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(DesktopMetrics.inset),
               child: Column(
                 children: [
                   for (final item in [
@@ -293,14 +495,14 @@ class _PreferencesContent extends ConsumerWidget {
                       onTap: () =>
                           ref.read(localeProvider.notifier).select(item.$1),
                       child: Padding(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(DesktopMetrics.inset),
                         child: Row(
                           children: [
-                            const Icon(Icons.language, size: 18),
-                            const SizedBox(width: 12),
+                            const Icon(AppIcons.globe, size: 18),
+                            const SizedBox(width: DesktopMetrics.inset),
                             Expanded(child: Text(item.$2)),
                             if (language == item.$1)
-                              const Icon(Icons.check, size: 18),
+                              const Icon(AppIcons.check, size: 18),
                           ],
                         ),
                       ),
@@ -314,25 +516,159 @@ class _PreferencesContent extends ConsumerWidget {
     }
     if (selectedItem == 'Navigation') {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(48, 42, 48, 38),
+        padding: DesktopMetrics.pagePadding,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1000),
           child: KeyboardShortcutsPanel(key: ValueKey(selectedItem)),
         ),
       );
     }
+    if (selectedItem == 'Privacy') {
+      return ListView(
+        padding: DesktopMetrics.pagePadding,
+        children: [
+          Text(
+            context.l10n.privacyDataTitle,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: DesktopMetrics.inset),
+          Text(
+            context.l10n.privacyDataDescription,
+            style: TextStyle(
+              color: context.palette.mutedText,
+              fontSize: DesktopMetrics.body,
+            ),
+          ),
+          const SizedBox(height: DesktopMetrics.page),
+          _SettingsCard(
+            children: [
+              _PreferenceRow(
+                title: context.l10n.privacyCrashReports,
+                description: context.l10n.privacyCrashReportsDescription,
+                control: DesktopToggle(
+                  value: privacyLoaded && crashReports,
+                  onChanged: privacyLoaded ? onCrashReportsChanged : null,
+                ),
+              ),
+              _PreferenceRow(
+                title: context.l10n.privacyMetrics,
+                description: context.l10n.privacyMetricsDescription,
+                control: DesktopToggle(
+                  value: privacyLoaded && metrics,
+                  onChanged: privacyLoaded ? onMetricsChanged : null,
+                ),
+              ),
+              _PreferenceRow(
+                title: context.l10n.privacyExternalData,
+                description: context.l10n.privacyExternalDataDescription,
+                control: DesktopToggle(
+                  value: privacyLoaded && externalData,
+                  onChanged: privacyLoaded ? onExternalDataChanged : null,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          DesktopPane(
+            child: Padding(
+              padding: const EdgeInsets.all(DesktopMetrics.section),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(AppIcons.info, color: context.palette.mutedText),
+                  const SizedBox(width: DesktopMetrics.inset),
+                  Expanded(
+                    child: Text(
+                      context.l10n.privacyOutboundLog,
+                      style: TextStyle(color: context.palette.mutedText),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    if (selectedItem == 'Performance') {
+      final render = ref.watch(renderPreferencesProvider);
+      final controller = ref.read(renderPreferencesProvider.notifier);
+      return ListView(
+        padding: DesktopMetrics.pagePadding,
+        children: [
+          Text(
+            context.hostLabel('Performance'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: DesktopMetrics.inset),
+          Text(
+            context.l10n.renderDescription,
+            style: TextStyle(
+              color: context.palette.mutedText,
+              fontSize: DesktopMetrics.body,
+            ),
+          ),
+          const SizedBox(height: DesktopMetrics.page),
+          _SettingsCard(
+            children: [
+              if (Platform.isLinux)
+                _PreferenceRow(
+                  title: context.l10n.renderBackend,
+                  description: context.l10n.renderBackendDescription,
+                  extra: Text(context.l10n.renderRestart),
+                  control: _PreferenceDropdown<RenderBackend>(
+                    value: render.backend,
+                    values: RenderBackend.values,
+                    label: (value) => switch (value) {
+                      RenderBackend.auto => context.l10n.renderAuto,
+                      RenderBackend.skia => 'Skia',
+                      RenderBackend.impeller => 'Impeller',
+                    },
+                    onChanged: (value) => controller.update(backend: value),
+                  ),
+                ),
+              _PreferenceRow(
+                title: context.l10n.renderQuality,
+                description: context.l10n.renderQualityDescription,
+                control: _PreferenceDropdown<RenderQuality>(
+                  value: render.quality,
+                  values: RenderQuality.values,
+                  label: (value) => switch (value) {
+                    RenderQuality.low => context.hostLabel('Performance'),
+                    RenderQuality.balanced => context.l10n.renderBalanced,
+                    RenderQuality.high => context.l10n.renderHigh,
+                  },
+                  onChanged: (value) => controller.update(quality: value),
+                ),
+              ),
+              _PreferenceRow(
+                title: context.l10n.renderFrameRate,
+                description: context.l10n.renderFrameRateDescription,
+                control: _PreferenceDropdown<int>(
+                  value: render.frameRate,
+                  values: const [0, 30, 60, 90, 120, 144, 165, 240],
+                  label: (value) =>
+                      value == 0 ? context.l10n.renderAuto : '$value FPS',
+                  onChanged: (value) => controller.update(frameRate: value),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
     if (selectedItem != 'General') {
       return Center(
         child: Text(
           '${context.hostLabel(selectedItem)} 1',
-          style: TextStyle(fontSize: 30, color: context.palette.text),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
       );
     }
     return ScrollConfiguration(
       behavior: const _NoGlow(),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(48, 42, 48, 80),
+        padding: DesktopMetrics.pagePadding,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1000),
@@ -341,21 +677,21 @@ class _PreferencesContent extends ConsumerWidget {
               children: [
                 Text(
                   context.l10n.textGeneral68,
-                  style: TextStyle(fontSize: 30, fontWeight: FontWeight.w400),
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 54),
+                const SizedBox(height: DesktopMetrics.page),
                 Text(
                   context.l10n.textPermissions371,
-                  style: TextStyle(fontSize: 18),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: DesktopMetrics.section),
                 _SettingsCard(
                   children: [
                     _PreferenceRow(
                       title: context.l10n.textDefaultPermissions372,
                       description:
                           context.l10n.textByDefaultAyakiroCanReadAndEdit373,
-                      control: Switch(
+                      control: DesktopToggle(
                         value: workspaceAccess,
                         onChanged: onWorkspaceAccessChanged,
                       ),
@@ -368,19 +704,19 @@ class _PreferencesContent extends ConsumerWidget {
                         context.l10n.textLearnMoreAboutElevatedRisks376,
                         style: TextStyle(color: context.palette.text),
                       ),
-                      control: Switch(
+                      control: DesktopToggle(
                         value: fullAccess,
                         onChanged: onFullAccessChanged,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 66),
+                const SizedBox(height: DesktopMetrics.page),
                 Text(
                   context.l10n.textGeneral68,
-                  style: TextStyle(fontSize: 18),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: DesktopMetrics.section),
                 _SettingsCard(
                   children: [
                     _PreferenceRow(
@@ -416,16 +752,14 @@ class _PreferencesContent extends ConsumerWidget {
                             label: context.l10n.englishLanguage,
                           ),
                         ],
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Text(
-                            (ref.watch(localeProvider)?.languageCode ??
-                                        Localizations.localeOf(context)
-                                            .languageCode) ==
-                                    'ru'
-                                ? context.l10n.russianLanguage
-                                : context.l10n.englishLanguage,
-                          ),
+                        child: _DropButton(
+                          label:
+                              (ref.watch(localeProvider)?.languageCode ??
+                                      Localizations.localeOf(context)
+                                          .languageCode) ==
+                                  'ru'
+                              ? context.l10n.russianLanguage
+                              : context.l10n.englishLanguage,
                         ),
                       ),
                     ),
@@ -433,7 +767,7 @@ class _PreferencesContent extends ConsumerWidget {
                       title: context.l10n.textBottomPanel385,
                       description:
                           context.l10n.textShowTheBottomPanelControlInThe386,
-                      control: Switch(
+                      control: DesktopToggle(
                         value: bottomPanel,
                         onChanged: onBottomPanelChanged,
                       ),
@@ -443,7 +777,7 @@ class _PreferencesContent extends ConsumerWidget {
                       description: context
                           .l10n
                           .textKeepYourComputerAwakeWhileAyakiroIs388,
-                      control: Switch(
+                      control: DesktopToggle(
                         value: keepAwake,
                         onChanged: onKeepAwakeChanged,
                       ),
@@ -465,7 +799,7 @@ class _PreferencesContent extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 48),
+                const SizedBox(height: DesktopMetrics.page),
                 Text(
                   context.l10n.textArg0LocalOfflineFirstMode392(
                     (AppInfo.appName).toString(),
@@ -516,7 +850,7 @@ class _PreferenceNavButtonState extends State<_PreferenceNavButton> {
         child: AnimatedContainer(
           duration: AppTheme.hoverDuration,
           curve: AppTheme.hoverCurve,
-          height: 39,
+          height: DesktopMetrics.control,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: widget.selected
@@ -524,17 +858,21 @@ class _PreferenceNavButtonState extends State<_PreferenceNavButton> {
                 : _hovered
                 ? context.palette.hover.withAlpha(130)
                 : context.palette.hover.withAlpha(0),
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: DesktopMetrics.controlRadius,
           ),
           child: Row(
             children: [
-              Icon(widget.icon, size: 18, color: context.palette.text),
-              const SizedBox(width: 12),
+              Icon(
+                AppIcons.resolve(widget.icon, active: widget.selected),
+                size: 18,
+                color: context.palette.text,
+              ),
+              const SizedBox(width: DesktopMetrics.inset),
               Expanded(
                 child: Text(
                   context.hostLabel(widget.label),
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: DesktopMetrics.body),
                 ),
               ),
               if (widget.trailing != null) widget.trailing!,
@@ -554,7 +892,7 @@ class _SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       color: context.palette.panel,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: DesktopMetrics.panelRadius,
     ),
     child: Column(children: children),
   );
@@ -580,28 +918,40 @@ class _PreferenceRow extends StatelessWidget {
       final details = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 15)),
-          const SizedBox(height: 4),
+          Text(title, style: DesktopMetrics.actionLabel),
+          const SizedBox(height: DesktopMetrics.tight),
           Text(
             description,
-            style: TextStyle(color: context.palette.mutedText, fontSize: 13),
+            style: TextStyle(
+              color: context.palette.mutedText,
+              fontSize: DesktopMetrics.secondary,
+            ),
           ),
           if (extra != null) ...[const SizedBox(height: 3), extra!],
         ],
       );
       return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        padding: const EdgeInsets.all(DesktopMetrics.section),
         child: narrow
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [details, const SizedBox(height: 12), control],
+                children: [
+                  details,
+                  const SizedBox(height: DesktopMetrics.inset),
+                  control,
+                ],
               )
             : Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(child: details),
-                  const SizedBox(width: 16),
-                  control,
+                  const SizedBox(width: DesktopMetrics.section),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * .44,
+                    ),
+                    child: control,
+                  ),
                 ],
               ),
       );
@@ -614,10 +964,39 @@ class _DropButton extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: () {},
-    icon: const Icon(Icons.unfold_more, size: 17),
-    label: Text(label),
+  Widget build(BuildContext context) => ExcludeFocus(
+    child: IgnorePointer(
+      child: OutlinedButton.icon(
+        onPressed: () {},
+        icon: const Icon(AppIcons.caretsUpDown, size: DesktopMetrics.icon),
+        label: Text(label),
+      ),
+    ),
+  );
+}
+
+class _PreferenceDropdown<T> extends StatelessWidget {
+  const _PreferenceDropdown({
+    required this.value,
+    required this.values,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final T value;
+  final List<T> values;
+  final String Function(T value) label;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => DesktopMenuButton<T>(
+    tooltip: label(value),
+    entries: [
+      for (final item in values)
+        DesktopMenuEntry<T>(value: item, label: label(item)),
+    ],
+    onSelected: onChanged,
+    child: _DropButton(label: label(value)),
   );
 }
 
@@ -631,7 +1010,7 @@ class _ActionButton extends StatelessWidget {
     builder: (context, constraints) {
       final narrow = constraints.maxWidth < 360;
       final path = ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: narrow ? 180 : 210),
+        constraints: const BoxConstraints(maxWidth: 210),
         child: Text(
           label,
           overflow: TextOverflow.ellipsis,
@@ -645,8 +1024,8 @@ class _ActionButton extends StatelessWidget {
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(child: path),
-                const SizedBox(width: 8),
+                Flexible(child: path),
+                const SizedBox(width: DesktopMetrics.gap),
                 OutlinedButton(onPressed: () {}, child: Text(action)),
               ],
             )
@@ -654,7 +1033,7 @@ class _ActionButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 path,
-                const SizedBox(width: 12),
+                const SizedBox(width: DesktopMetrics.inset),
                 OutlinedButton(onPressed: () {}, child: Text(action)),
               ],
             );

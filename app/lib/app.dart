@@ -32,6 +32,7 @@ class _BciAppState extends ConsumerState<BciApp>
     value: 0, // dark-first
   );
   bool? _lightAppearance;
+  double _scale = 1;
 
   @override
   void dispose() {
@@ -78,11 +79,39 @@ class _BciAppState extends ConsumerState<BciApp>
               AppPalette.light,
               _appearance.value,
             ),
-            child: NavigationScope(child: child ?? const SizedBox.shrink()),
+            child: NavigationScope(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Include the Navigator so routes, menus and drag feedback all
+                  // share the shell's coordinate system and hit testing.
+                  final media = MediaQuery.of(context);
+                  final size = constraints.biggest / _scale;
+                  return FittedBox(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox.fromSize(
+                      size: size,
+                      child: MediaQuery(
+                        data: media.copyWith(
+                          size: size,
+                          padding: media.padding / _scale,
+                          viewPadding: media.viewPadding / _scale,
+                          viewInsets: media.viewInsets / _scale,
+                        ),
+                        child: child ?? const SizedBox.shrink(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
         );
       },
-      home: AppShell(onOpenDebugTerminal: widget.onOpenDebugTerminal),
+      home: AppShell(
+        onOpenDebugTerminal: widget.onOpenDebugTerminal,
+        scale: _scale,
+        onScaleChanged: (value) => setState(() => _scale = value),
+      ),
     );
   }
 }

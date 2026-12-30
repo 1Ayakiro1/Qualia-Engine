@@ -1,0 +1,44 @@
+{
+  "title": "Brain for Blender",
+  "author": "Anderson Winkler",
+  "source": "https://brainder.org/research/brain-for-blender/",
+  "license": "CC-BY-SA-3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "modifications": "Quadric mesh simplification; RAS axis permutation, centering and uniform scaling; numeric NPZ conversion. Illustrative activation overlay applied at runtime, not part of MRI.",
+  "archives": {
+    "pial_Full_obj.tar.bz2": "b405015b9039bc0b0effb8947423b6c4ea9513406459fefd85e8f8b7c330ada2",
+    "subcortical_obj.tar.bz2": "a489f40e11b1acfa4be8668d6cf4274c43934f5b4080ad8c2b2d80baf2aab2b2"
+  },
+  "surfaces": [
+    {
+      "name": "rh.pial.obj",
+      "originalFaces": 290138,
+      "displayFaces": 30000
+    },
+    {
+      "name": "lh.pial.obj",
+      "originalFaces": 288976,
+      "displayFaces": 30000
+    },
+    {
+      "name": "Right-Cerebellum-Cortex.obj",
+      "originalFaces": 55400,
+      "displayFaces": 4000
+    },
+    {
+      "name": "Brain-Stem.obj",
+      "originalFaces": 17452,
+      "displayFaces": 2000
+    },
+    {
+      "name": "Left-Cerebellum-Cortex.obj",
+      "originalFaces": 60940,
+      "displayFaces": 4000
+    }
+  ],
+  "archiveUrls": {
+    "pial_Full_obj.tar.bz2": "https://s3.us-east-2.amazonaws.com/brainder/software/brain4blender/smallfiles/pial_Full_obj.tar.bz2",
+    "subcortical_obj.tar.bz2": "https://s3.us-east-2.amazonaws.com/brainder/software/brain4blender/smallfiles/subcortical_obj.tar.bz2"
+  },
+  "assetSha256": "5a2d553174d75e4f4c55f725797ca66cd61b6e25b0bcaf78b11ae4ac7696425e"
+}

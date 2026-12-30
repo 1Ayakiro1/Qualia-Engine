@@ -84,6 +84,37 @@ final navigationShortcutGroups = <String, List<NavigationShortcut>>{
   ],
   'modules': [
     NavigationShortcut(
+      'quickActions',
+      NavigationAction.quickActions,
+      (l) => l.navigationSearch,
+    ),
+    NavigationShortcut(
+      'focusCanvas',
+      NavigationAction.focusCanvas,
+      (l) => l.focusCanvas,
+    ),
+    NavigationShortcut(
+      'addHeadset',
+      NavigationAction.addHeadset,
+      (l) => l.headsetShortcut,
+    ),
+    NavigationShortcut('nextTab', NavigationAction.nextTab, (l) => l.tabNext),
+    NavigationShortcut(
+      'previousTab',
+      NavigationAction.previousTab,
+      (l) => l.tabPrevious,
+    ),
+    NavigationShortcut(
+      'closeTab',
+      NavigationAction.closeTab,
+      (l) => l.tabClose,
+    ),
+    NavigationShortcut(
+      'createTab',
+      NavigationAction.createTab,
+      (l) => l.tabCreate,
+    ),
+    NavigationShortcut(
       'fullscreen',
       NavigationAction.fullscreen,
       (l) => l.navigationFullscreen,

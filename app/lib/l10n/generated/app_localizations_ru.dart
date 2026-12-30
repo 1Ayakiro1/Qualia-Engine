@@ -10,6 +10,434 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get headset => 'Нейроинтерфейс';
+
+  @override
+  String get eegReplay => 'Воспроизведение ЭЭГ';
+
+  @override
+  String get eegReplayHelp =>
+      'Суммарная мощность в диапазоне 8–12 Гц на левой и правой парах электродов принята за 100%. В каждом пакете — доли за одну секунду ЭЭГ, шаг — 0,5 с. Схема выбирает ветку с большей долей, а не определяет движение руки.';
+
+  @override
+  String get visualWorkDescription =>
+      'Повтор записи ЭЭГ · Сравните доли мощности 8–12 Гц слева и справа и проследите за передачей данных в скрипт выбранной ветки.';
+
+  @override
+  String get headsetSetup => 'Настроить гарнитуру';
+
+  @override
+  String get headsetChoose => 'Выберите гарнитуру';
+
+  @override
+  String get headsetWaiting => 'Ждём первые отсчёты…';
+
+  @override
+  String get headsetLost =>
+      'Поток прервался. Проверьте источник и при необходимости подключитесь заново.';
+
+  @override
+  String get headsetStorage =>
+      'Не удалось прочитать или сохранить профиль. Настройки действуют для текущего подключения.';
+
+  @override
+  String get headsetDisconnect => 'Отключить';
+
+  @override
+  String get headsetBind => 'Использовать этот источник';
+
+  @override
+  String get headsetConnectInput => 'Подключить ко входу';
+
+  @override
+  String get headsetUnbind => 'Отвязать источник';
+
+  @override
+  String get headsetAdd => 'Добавить на канвас';
+
+  @override
+  String get headsetPorts =>
+      'Соедините signal с объектным входом, level с числовым входом (RMS), а после калибровки можно подключить movement к числовому входу.';
+
+  @override
+  String get headsetChannels => 'Электроды';
+
+  @override
+  String get headsetLabels =>
+      'Названия каналов по порядку в потоке, через запятую';
+
+  @override
+  String get headsetEditLabels => 'Разметить каналы';
+
+  @override
+  String get headsetLabelsError =>
+      'Укажите уникальное название для каждого канала, до 16 символов.';
+
+  @override
+  String get headsetAll => 'Выбрать все';
+
+  @override
+  String get headsetGain => 'Чувствительность';
+
+  @override
+  String get headsetAverage => 'Вычитать среднее по каналам';
+
+  @override
+  String get headsetSync => 'Синхронизация с локальными часами LSL';
+
+  @override
+  String get headsetTolerance => 'Допустимая погрешность';
+
+  @override
+  String get headsetOffset => 'Сдвиг меток времени';
+
+  @override
+  String get headsetClock => 'Поправка LSL / погрешность';
+
+  @override
+  String get headsetUnlocked =>
+      'Ждём синхронизации часов. Выдача данных приостановлена. Проверьте допуск или отключите синхронизацию.';
+
+  @override
+  String get headsetSave => 'Применить настройки';
+
+  @override
+  String get headsetReset => 'Сбросить настройки';
+
+  @override
+  String get headsetRecalibrate =>
+      'Изменение электродов, опорного сигнала или усиления сбросит профиль движения.';
+
+  @override
+  String get calibration => 'Калибровка';
+
+  @override
+  String get trialTitle => 'Воображаемое движение';
+
+  @override
+  String get trialIntro =>
+      'Держите руки неподвижно. По подсказке расслабляйтесь или представляйте, как сжимаете кулак. Четыре пары заданий займут 32 секунды. Оставайтесь на этой вкладке.';
+
+  @override
+  String get trialDemo =>
+      'Симулятор: можно отрепетировать задания. Сгенерированный сигнал не зависит от воображаемого движения.';
+
+  @override
+  String get trialRate => 'Для калибровки нужна частота от 32 Гц.';
+
+  @override
+  String get trialStart => 'Начать пробу';
+
+  @override
+  String get trialStop => 'Остановить пробу';
+
+  @override
+  String get trialLeft => 'Левая рука';
+
+  @override
+  String get trialRight => 'Правая рука';
+
+  @override
+  String get trialRest => 'Расслабьте руки';
+
+  @override
+  String get trialImagine => 'Представьте, как сжимаете кулак';
+
+  @override
+  String get trialInterrupted =>
+      'Сигнал изменился или прервался. Начните пробу заново.';
+
+  @override
+  String get trialResult => 'Верно распознано фаз на отложенных парах';
+
+  @override
+  String get trialWeak =>
+      'Покой и движение слабо различимы. Проверьте выбор электродов и повторите пробу.';
+
+  @override
+  String get trialApply => 'Применить к выходу movement';
+
+  @override
+  String get trialClear => 'Сбросить калибровку';
+
+  @override
+  String get trialActive => 'Профиль движения активен';
+
+  @override
+  String get tabNext => 'Следующая вкладка';
+
+  @override
+  String get tabPrevious => 'Предыдущая вкладка';
+
+  @override
+  String get tabClose => 'Закрыть активную вкладку';
+
+  @override
+  String get tabCreate => 'Выбрать новую вкладку';
+
+  @override
+  String get focusCanvas => 'Перейти на канвас';
+
+  @override
+  String get resizePane => 'Изменить ширину панели стрелками влево и вправо';
+
+  @override
+  String get headsetShortcut => 'Добавить нейроинтерфейс';
+
+  @override
+  String get renderPerformance => 'Производительность';
+
+  @override
+  String get renderBackend => 'Графический backend (Linux)';
+
+  @override
+  String get renderRestart =>
+      'Применяется после перезапуска. Impeller — экспериментальный; если приложение не запускается, удалите ~/.config/com.ayakiro.bci_engine/render-backend для возврата к «Авто».';
+
+  @override
+  String get renderDescription =>
+      'Настройки отображения не меняют частоту получения и обработки сигнала.';
+
+  @override
+  String get renderBackendDescription =>
+      'Авто использует настройку Flutter. Skia и Impeller работают через системный графический драйвер.';
+
+  @override
+  String get renderQuality => 'Качество сетки канваса';
+
+  @override
+  String get renderQualityDescription =>
+      'Производительность — только крупная сетка. Баланс и Качество сохраняют все уровни сетки.';
+
+  @override
+  String get renderBalanced => 'Баланс';
+
+  @override
+  String get renderHigh => 'Качество';
+
+  @override
+  String get renderAuto => 'Авто';
+
+  @override
+  String get renderFrameRate => 'Частота отображения сигнала';
+
+  @override
+  String get renderFrameRateDescription =>
+      'Ограничивает только обновление метрик сессии и спектрограммы. Канвас и анимации приложения следуют частоте дисплея.';
+
+  @override
+  String get lslUnavailable =>
+      'LSL недоступен: установите liblsl и перезапустите приложение.';
+
+  @override
+  String get lslSearching => 'LSL: выполняется операция…';
+
+  @override
+  String get lslDiscoveryHint =>
+      'Поиск LSL-потоков в локальной сети запускается по запросу.';
+
+  @override
+  String get lslDiscover => 'Найти LSL';
+
+  @override
+  String get lslOpenFailed => 'Не удалось открыть LSL-поток.';
+
+  @override
+  String lslFound(int count) {
+    return 'LSL: найдено потоков — $count';
+  }
+
+  @override
+  String get savedSessions => 'Сохранённые сессии (EDF)';
+
+  @override
+  String signalSourceDescription(String source, int channels, String rate) {
+    return 'Источник: $source · каналов: $channels · $rate Гц';
+  }
+
+  @override
+  String get importEdf => 'Импорт EDF';
+
+  @override
+  String get exportEdf => 'Экспорт выбранного EDF';
+
+  @override
+  String get workspaceCanvasHints => 'Подсказки на канвасе';
+
+  @override
+  String get sceneCreateGroup => 'Создать группу';
+
+  @override
+  String get sceneEditGroup => 'Изменить группу';
+
+  @override
+  String get sceneGroupName => 'Название группы';
+
+  @override
+  String get sceneMoveToGroup => 'Переместить в группу';
+
+  @override
+  String get sceneRemoveFromGroup => 'Убрать из группы';
+
+  @override
+  String get sceneDissolveGroup => 'Расформировать группу';
+
+  @override
+  String get workspaceObjectVisible => 'Видимость на канвасе';
+
+  @override
+  String get inspectorVisible => 'На холсте';
+
+  @override
+  String get inspectorCanvas => 'Размер холста';
+
+  @override
+  String get inspectorWidth => 'Ширина';
+
+  @override
+  String get inspectorHeight => 'Высота';
+
+  @override
+  String get inspectorApply => 'Применить';
+
+  @override
+  String get inspectorLimits => 'От 2 000 до 100 000 пикселей по каждой оси';
+
+  @override
+  String get workspaceObjectGeometry => 'Положение и размер';
+
+  @override
+  String get canvasEraser => 'Ластик';
+
+  @override
+  String get canvasBrush => 'Кисть';
+
+  @override
+  String get canvasBrushColor => 'Цвет кисти';
+
+  @override
+  String get canvasColorWhite => 'Белый';
+
+  @override
+  String get canvasColorBlack => 'Чёрный';
+
+  @override
+  String get canvasDiameter => 'Диаметр';
+
+  @override
+  String get workspaceSave => 'Сохранить воркспейс';
+
+  @override
+  String get workspaceSaved => 'Воркспейс сохранён';
+
+  @override
+  String get sceneSelection => 'ОБЪЕКТЫ СЦЕНЫ';
+
+  @override
+  String get sceneCollapse => 'Свернуть выбор сцены';
+
+  @override
+  String get sceneExpand => 'Развернуть выбор сцены';
+
+  @override
+  String get sceneNoObjects => 'Объекты не найдены';
+
+  @override
+  String get sceneSelectObject => 'Выберите объект';
+
+  @override
+  String get workspaceSaveFailed =>
+      'Не удалось сохранить воркспейс. Черновик по-прежнему доступен.';
+
+  @override
+  String get canvasFullscreen => 'Полноэкранный канвас';
+
+  @override
+  String get canvasExitFullscreen => 'Выйти из полноэкранного канваса';
+
+  @override
+  String get canvasScreenshot => 'Сохранить снимок канваса';
+
+  @override
+  String get canvasScreenshotSaved => 'Снимок канваса сохранён';
+
+  @override
+  String get canvasScreenshotFailed => 'Не удалось сохранить снимок канваса.';
+
+  @override
+  String get workspaceUnsavedTitle => 'Сохранить изменения воркспейса?';
+
+  @override
+  String get workspaceUnsavedMessage =>
+      'В воркспейсе есть несохранённые изменения. Сохраните их перед закрытием или отмените изменения после последнего сохранения.';
+
+  @override
+  String get workspaceDiscard => 'Не сохранять';
+
+  @override
+  String get workspaceUndoNotice => 'Действие отменено';
+
+  @override
+  String get workspaceRedoNotice => 'Действие возвращено';
+
+  @override
+  String get privacyDataTitle => 'Приватность данных';
+
+  @override
+  String get privacyDataDescription =>
+      'Локальная обработка включена по умолчанию. Необязательная диагностика выключена, пока вы явно её не разрешите.';
+
+  @override
+  String get privacyCrashReports => 'Краш-репорты';
+
+  @override
+  String get privacyCrashReportsDescription =>
+      'Разрешить подготовку обезличенной диагностики сбоев для внешнего сервиса. Эта сборка ничего не отправляет.';
+
+  @override
+  String get privacyMetrics => 'Метрики использования';
+
+  @override
+  String get privacyMetricsDescription =>
+      'Согласие на необязательные метрики использования. В этой сборке нет сервиса отправки метрик; метрики не передаются.';
+
+  @override
+  String get privacyExternalData => 'Разрешить передачу данных наружу';
+
+  @override
+  String get privacyExternalDataDescription =>
+      'Включить вход через Supabase, каталог, обложки, обновления документации и явную публикацию. Выключение блокирует новые HTTP-запросы приложения, но не изолирует установленные модули и не отменяет уже отправленные запросы.';
+
+  @override
+  String get privacyOutboundLog =>
+      'Аудит передачи: logs/outbound.jsonl в локальном каталоге данных приложения. Содержит назначение, имена полей, размер и ответ/ошибку, без значений и токенов. Вход в браузере записывается как передача управления, а не завершённая отправка. Подробнее: docs/DATA_PRIVACY.md.';
+
+  @override
+  String get workspaceHideFully => 'Скрыть полностью';
+
+  @override
+  String get workspaceShowFully => 'Показать полностью';
+
+  @override
+  String get railBottomZone => 'Нижняя часть рейла';
+
+  @override
+  String get railUnusedItems => 'Неиспользуемые элементы';
+
+  @override
+  String get railUsedItems => 'На рейле';
+
+  @override
+  String get railPinBottom => 'Переместить вниз';
+
+  @override
+  String get railPinTop => 'Переместить наверх';
+
+  @override
+  String get railDragHint =>
+      'Перетаскивайте кнопки в рейл, чтобы добавить их или изменить порядок. Верните сюда, чтобы убрать. Нажатие переключает видимость; Alt + ↑ / ↓ перемещает кнопку в фокусе.';
+
+  @override
   String get logicBlocks => 'Логические блоки';
 
   @override
@@ -102,10 +530,101 @@ class AppLocalizationsRu extends AppLocalizations {
   String get workspacesTitle => 'Воркспейсы';
 
   @override
-  String get workspaceManager => 'Менеджер рабочих зон';
+  String get workspaceManager => 'Менеджер воркспейсов';
 
   @override
   String get workspaceCreate => 'Новый воркспейс';
+
+  @override
+  String get workspaceCreateAction => 'Создать';
+
+  @override
+  String get workspaceNameHint => 'Например, анализ ЭЭГ';
+
+  @override
+  String get workspaceDescriptionHint => 'Цель проекта или заметки для команды';
+
+  @override
+  String get workspaceOptional => 'необязательно';
+
+  @override
+  String get docsSearch => 'Поиск по документации';
+
+  @override
+  String get docsContents => 'Содержание';
+
+  @override
+  String get docsOnPage => 'На этой странице';
+
+  @override
+  String get docsLinkCopied => 'Ссылка скопирована';
+
+  @override
+  String get docsCopyFailed => 'Не удалось скопировать в буфер обмена.';
+
+  @override
+  String get docsOpenExample => 'Открыть Visual work';
+
+  @override
+  String get docsFirstWindow => 'Окно 1';
+
+  @override
+  String get docsSecondWindow => 'Окно 2';
+
+  @override
+  String get docsEeg => 'ЭЭГ';
+
+  @override
+  String get docsUpdated => 'Документация обновлена';
+
+  @override
+  String get docsNothingFound => 'Статей не найдено';
+
+  @override
+  String get docsTrySearch => 'Попробуйте другое слово или очистите поиск.';
+
+  @override
+  String get docsReadNext => 'По теме';
+
+  @override
+  String get docsOpenOnSite => 'Открыть статью на сайте';
+
+  @override
+  String get docsRefresh => 'Обновить';
+
+  @override
+  String get docsLoading => 'Обновляем…';
+
+  @override
+  String get docsOffline => 'Локальная копия';
+
+  @override
+  String get docsOfflineHelp =>
+      'Чтобы обновлять статьи с nervegears.ru, разрешите передачу данных в настройках приватности.';
+
+  @override
+  String get docsUpdateFailed => 'Сайт недоступен. Открыта локальная копия.';
+
+  @override
+  String get docsUnavailable => 'Не удалось открыть документацию.';
+
+  @override
+  String get docsLaunchFailed => 'Не удалось открыть статью в браузере.';
+
+  @override
+  String get docsCodeCopied => 'Код скопирован';
+
+  @override
+  String get docsNote => 'Примечание';
+
+  @override
+  String get docsWarning => 'Важно';
+
+  @override
+  String get docsPrevious => 'Предыдущая статья';
+
+  @override
+  String get docsNext => 'Следующая статья';
 
   @override
   String get workspaceEdit => 'Редактировать воркспейс';
@@ -119,7 +638,16 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get workspaceImport => 'Импорт воркспейса';
+  String get workspaceImportFile => 'Импорт из файла';
+
+  @override
+  String get workspaceImportFolder => 'Импорт из папки';
+
+  @override
+  String get workspaceExportFolder => 'Экспорт в папку';
+
+  @override
+  String get workspaceCurrent => 'Текущий';
 
   @override
   String get workspaceExport => 'Экспорт / поделиться';
@@ -182,10 +710,38 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get navigationEditableHint =>
-      'Нажмите на сочетание для изменения, затем «Сохранить» или Ctrl+Enter. Изменения сохраняются и действуют в интерфейсе и меню. Esc отменяет ввод; сброс возвращает исходные сочетания.';
+      'Выберите команду, чтобы изменить сочетание.';
 
   @override
-  String get navigationReset => 'Сбросить сочетания';
+  String get navigationSearch => 'Поиск по команде или сочетанию';
+
+  @override
+  String get navigationChanged => 'Изменённые';
+
+  @override
+  String get navigationNoResults =>
+      'Команды не найдены. Проверьте название или сочетание.';
+
+  @override
+  String get navigationNoChanges => 'Все сочетания по умолчанию.';
+
+  @override
+  String get navigationReset => 'Сбросить все';
+
+  @override
+  String get navigationRestore => 'Вернуть исходное сочетание';
+
+  @override
+  String get navigationResetQuestion =>
+      'Вернуть исходные сочетания для всех команд?';
+
+  @override
+  String get navigationCaptureHint => 'Ctrl+Enter: сохранить · Esc: отменить';
+
+  @override
+  String navigationInUse(String command) {
+    return 'Занято командой «$command»';
+  }
 
   @override
   String get navigationConflict =>
@@ -348,7 +904,23 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get workspaceSelectHint =>
-      'Shift + клик для выделения нескольких модулей';
+      'Shift / Alt + клик — выделить несколько; Space + перетаскивание — переместить канвас';
+
+  @override
+  String get workspaceCopy => 'Копировать';
+
+  @override
+  String get workspaceCut => 'Вырезать';
+
+  @override
+  String get workspacePaste => 'Вставить';
+
+  @override
+  String get workspaceMoveJunction => 'Переместить точку';
+
+  @override
+  String get workspaceClipboardFailed =>
+      'Не удалось скопировать или вставить ноды. Проверьте доступность модулей и размер сцены.';
 
   @override
   String get textSupabaseAuthIsUnavailable0 => 'Supabase Auth недоступен.';
@@ -1417,11 +1989,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Перетащите модуль из проводника или нажмите ПКМ → Добавить';
 
   @override
-  String get textReturnToModules304 => 'Вернуться к модулям';
+  String get textReturnToModules304 => 'Вернуться к началу';
 
   @override
   String get textMMBDragToPanWheelToZoom305 =>
-      'СКМ / перетаскивание — панорама · колесо — масштаб · F — показать всё';
+      'СКМ — панорама · Ctrl + колесо — масштаб · F — показать всё';
 
   @override
   String get textSelectAnOppositePortEscToCancel306 =>
@@ -2034,7 +2606,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deviceSimulatorDescription =>
-      'Встроенный генератор сигнала (256 Гц, 8 каналов). Используется для разработки без железа.';
+      'Встроенный генератор сигнала (256 Гц, 1 канал). Используется для разработки без железа.';
 
   @override
   String get deviceBoardDescription =>

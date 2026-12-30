@@ -1,0 +1,17 @@
+{
+  "format": "qualia-module",
+  "schemaVersion": 1,
+  "id": "signal-input",
+  "name": "Signal Input",
+  "version": "0.1.0",
+  "description": "Заглушка источника миосигнала: задайте силу 0–1 слайдером и отправьте её в соединённый модуль (например, MyoLift). Настоящий источник сигнала подключается позже.",
+  "runtime": "native-process-v1",
+  "platform": "linux-x64",
+  "entrypoint": "bin/module",
+  "ports": {"inputs": [], "outputs": ["signal"]},
+  "ui": [
+    {"id": "strength", "type": "slider", "label": "Сила сигнала (0–1)", "min": 0, "max": 1, "default": 0},
+    {"id": "send", "type": "button", "label": "Отправить сигнал"},
+    {"id": "status", "type": "label", "label": "Статус", "default": "Готов к отправке"}
+  ]
+}

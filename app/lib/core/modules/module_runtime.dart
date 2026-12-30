@@ -8,6 +8,7 @@ import 'module_registry.dart';
 import 'port_schema.dart';
 import 'module_protocol.dart';
 import '../logic/logic_blocks.dart';
+import '../runtime/headset_signal.dart';
 
 typedef RuntimeUpdate = void Function(
   String node,
@@ -15,11 +16,16 @@ typedef RuntimeUpdate = void Function(
   Map<String, dynamic> values,
 );
 
+/// An accepted host dispatch, not an acknowledgement from a process. The
+/// animation receives only the route, never a copy of the signal payload.
+typedef WorkspaceTransfer = ({String project, WorkspaceLink link, int depth});
+
 /// One supervised language-neutral process per module node, not a plugin in the
 /// engine. Windows are views only; this host owns execution and port routing.
 class ModuleRuntime {
   ModuleRuntime({
     required this.onUpdate,
+    this.onTransfer,
     LocalModuleStore? store,
     Future<Process> Function(String, String)? launch,
     this.launchPackaged,
@@ -29,6 +35,7 @@ class ModuleRuntime {
            ((executable, directory) =>
                Process.start(executable, [], workingDirectory: directory));
   final RuntimeUpdate onUpdate;
+  final void Function(WorkspaceTransfer)? onTransfer;
   final LocalModuleStore store;
   final Future<Process> Function(String, String) launch;
   final Future<Process> Function(ModuleLaunchCommand)? launchPackaged;
@@ -148,12 +155,18 @@ class ModuleRuntime {
         () => _fail(id, instance, 'handshake timeout'),
       );
       // Always drain diagnostics, also while a TCP listener is starting.
-      instance.stderr = process.stderr.listen((_) {});
+      instance.stderr = process.stderr.listen(instance.captureDiagnostic);
       unawaited(
         process.exitCode.then((code) {
           if (!instance.stopped) {
             instance.stop();
-            _update(id, instance, 'exited ($code)');
+            _update(
+              id,
+              instance,
+              code == 0
+                  ? 'exited ($code)'
+                  : instance.withDiagnostic('exited ($code)'),
+            );
           }
         }),
       );
@@ -285,30 +298,27 @@ class ModuleRuntime {
   void _fail(String id, _Instance instance, String reason) {
     if (instance.stopped) return;
     instance.stop();
-    _update(id, instance, 'error: $reason');
+    _update(id, instance, instance.withDiagnostic('error: $reason'));
   }
 
   void _message(String id, _Instance instance, dynamic data) {
     if (!_current(id, instance) || instance.stopped || data is! Map) return;
     if (data['type'] == 'ready') {
-      if (instance.ready || data['protocol'] != 1) {
+      if (instance.ready || data['protocol'] != ModuleProtocol.version) {
         throw const FormatException('Invalid handshake');
       }
       final required = data['requires'] ?? const [];
       if (required is! List ||
           required.length > 32 ||
-          required.any(
-            (item) =>
-                !const ['port-schemas-v1', 'host-logic-v1'].contains(item),
-          )) {
+          required.any((item) => !ModuleProtocol.capabilities.contains(item))) {
         throw const FormatException('Unsupported required capability');
       }
       instance.timeout?.cancel();
       instance.ready = true;
       instance.send({
         'type': 'init',
-        'protocol': 1,
-        'capabilities': ['port-schemas-v1', 'host-logic-v1'],
+        'protocol': ModuleProtocol.version,
+        'capabilities': ModuleProtocol.capabilities,
         'instanceId': id,
         'parameters': jsonDecode(instance.parameters),
       });
@@ -348,7 +358,33 @@ class ModuleRuntime {
     }
   }
 
+  void routeHeadset(String project, Object connection, HeadsetPacket packet) {
+    if (_disposed || project != _project) return;
+    for (final node in _nodes) {
+      if (!node.isHeadset ||
+          node.settings['enabled'] == false ||
+          node.headsetBinding != (project: project, connection: connection)) {
+        continue;
+      }
+      for (final port in node.outputs) {
+        if (!_links.any((l) => l.source == node.id && l.output == port)) {
+          continue;
+        }
+        final value = switch (port) {
+          'signal' => packet.signal,
+          'level' => packet.level,
+          'movement' => packet.movement,
+          _ => null,
+        };
+        if (value != null) routeOutput(node.id, port, value, 32);
+      }
+    }
+  }
+
   /// A bounded, iterative graph dispatcher shared by processes and logic nodes.
+  /// Internal API: [id] is host-bound instance identity, never a module-supplied
+  /// destination. Recipients are selected exclusively from this workspace's
+  /// links; payload fields cannot authorize cross-instance/service access.
   /// Hops are decremented at every edge; fan-out also has an event budget.
   void routeOutput(String id, String port, dynamic value, int hops) {
     if (_disposed || hops <= 0 || hops > 32) return;
@@ -360,6 +396,7 @@ class ModuleRuntime {
       if (remaining <= 0) continue;
       final sourceNode = _nodes.where((node) => node.id == source).firstOrNull;
       if (sourceNode == null ||
+          sourceNode.settings['enabled'] == false ||
           !sourceNode.outputs.contains(output) ||
           !_acceptsType(sourceNode.portType(output, true), payload)) {
         continue;
@@ -400,6 +437,7 @@ class ModuleRuntime {
             onUpdate(node.id, 'running', {
               'lastInput': payload,
               'lastOutput': emitted.isEmpty ? null : emitted.last.value,
+              'lastPort': emitted.lastOrNull?.port,
             });
             for (final emission in emitted) {
               if (node.outputs.contains(emission.port) && queue.length < 512) {
@@ -413,6 +451,7 @@ class ModuleRuntime {
             }
           } catch (error) {
             onUpdate(node.id, 'logic error: $error', {});
+            continue;
           }
         } else {
           final target = _instances[node.id];
@@ -423,13 +462,19 @@ class ModuleRuntime {
                   .contains(link.input)) {
             continue;
           }
-          target.send({
+          final queued = target.send({
             'type': 'input',
             'port': link.input,
             'value': payload,
             'hops': remaining - 1,
           });
+          if (!queued) continue;
         }
+        onTransfer?.call((
+          project: _project,
+          link: link,
+          depth: hops - remaining,
+        ));
       }
     }
   }
@@ -497,16 +542,44 @@ class _Instance {
   bool ready = false, stopped = false;
   int pending = 0;
   Future<void> writes = Future<void>.value();
-  void send(Map<String, dynamic> message) {
-    if (stopped || process == null) return;
+  // Per-instance bounded tail, including before the ready handshake. Never
+  // interpret diagnostic text as protocol, markup, commands or global state.
+  final List<int> _diagnosticTail = [];
+  void captureDiagnostic(List<int> chunk) {
+    const limit = 4096;
+    if (chunk.length >= limit) {
+      _diagnosticTail
+        ..clear()
+        ..addAll(chunk.skip(chunk.length - limit));
+    } else {
+      final overflow = _diagnosticTail.length + chunk.length - limit;
+      if (overflow > 0) _diagnosticTail.removeRange(0, overflow);
+      _diagnosticTail.addAll(chunk);
+    }
+  }
+
+  String withDiagnostic(String reason) {
+    final text = utf8
+        .decode(_diagnosticTail, allowMalformed: true)
+        .replaceAll(RegExp(r'\x1B\[[0-?]*[ -/]*[@-~]'), '')
+        .replaceAll(RegExp(r'[\x00-\x1f\x7f-\x9f]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (text.isEmpty) return reason;
+    final tail = text.length > 512 ? text.substring(text.length - 512) : text;
+    return '$reason: $tail';
+  }
+
+  bool send(Map<String, dynamic> message) {
+    if (stopped || process == null) return false;
     final frame = '${jsonEncode(message)}\n';
     if (utf8.encode(frame).length > ModuleProtocol.maxFrameBytes + 1) {
       onFailure('outgoing frame too large');
-      return;
+      return false;
     }
     if (pending >= ModuleProtocol.maxQueuedFrames) {
       onFailure('write queue exceeded');
-      return;
+      return false;
     }
     pending++;
     writes = writes.then((_) async {
@@ -522,6 +595,7 @@ class _Instance {
         pending--;
       }
     });
+    return true;
   }
 
   void stop() {

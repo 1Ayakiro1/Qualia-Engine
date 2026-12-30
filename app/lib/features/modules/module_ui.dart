@@ -1,9 +1,44 @@
+import '../../core/theme/desktop_metrics.dart';
+import '../../core/theme/app_icons.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../l10n/app_strings.dart';
 import '../common/desktop_menu.dart';
 import '../common/widgets.dart';
+
+class InspectorProperty extends StatelessWidget {
+  const InspectorProperty({
+    super.key,
+    required this.label,
+    required this.child,
+  });
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        flex: 2,
+        child: Text(
+          label,
+          textAlign: TextAlign.end,
+          style: TextStyle(
+            fontSize: DesktopMetrics.secondary,
+            color: context.palette.mutedText,
+          ),
+        ),
+      ),
+      const SizedBox(width: DesktopMetrics.gap),
+      Expanded(
+        flex: 3,
+        child: Semantics(label: label, child: child),
+      ),
+    ],
+  );
+}
 
 /// Allowlisted declarative controls. Extension code never receives a context.
 class ModuleControls extends StatelessWidget {
@@ -13,8 +48,10 @@ class ModuleControls extends StatelessWidget {
     required this.values,
     required this.onChanged,
     this.localizePreview = false,
+    this.inspector = false,
   });
   final List<dynamic> schema;
+  final bool inspector;
   final Map<String, dynamic> values;
   final void Function(String key, dynamic value) onChanged;
   final bool localizePreview;
@@ -25,8 +62,11 @@ class ModuleControls extends StatelessWidget {
       for (final entry in schema.take(64))
         if (entry is Map)
           Padding(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: EdgeInsets.only(
+              bottom: inspector ? DesktopMetrics.tight : DesktopMetrics.section,
+            ),
             child: _ModuleControl(
+              inspector: inspector,
               key: ValueKey('${entry['id']}-${entry['type']}'),
               field: {
                 ...Map<String, dynamic>.from(entry),
@@ -49,8 +89,10 @@ class _ModuleControl extends StatelessWidget {
     required this.values,
     required this.onChanged,
     required this.localizePreview,
+    required this.inspector,
   });
   final Map<String, dynamic> field;
+  final bool inspector;
   final Map<String, dynamic> values;
   final void Function(String key, dynamic value) onChanged;
   final bool localizePreview;
@@ -60,6 +102,8 @@ class _ModuleControl extends StatelessWidget {
     final label = field['label'] is String ? field['label'] as String : id;
     final value = values[id] ?? field['default'];
     if (id.isEmpty) return const SizedBox.shrink();
+    Widget property(Widget child) =>
+        inspector ? InspectorProperty(label: label, child: child) : child;
     switch (field['type']) {
       case 'slider':
         final min = field['min'] is num
@@ -75,39 +119,87 @@ class _ModuleControl extends StatelessWidget {
         final current = (number.isFinite ? number : min)
             .clamp(min, max)
             .toDouble();
+        final slider = Slider(
+          value: current,
+          min: min,
+          max: max,
+          onChanged: (next) => onChanged(id, next),
+        );
+        if (inspector) {
+          return property(
+            Row(
+              children: [
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      trackHeight: 3,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 6,
+                      ),
+                    ),
+                    child: SizedBox(
+                      height: DesktopMetrics.compact,
+                      child: slider,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: DesktopMetrics.tight),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 52),
+                  child: Text(
+                    current.toStringAsFixed(2),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: DesktopMetrics.secondary),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Expanded(
-                  child: Text(label, style: const TextStyle(fontSize: 14)),
+                  child: Text(
+                    label,
+                    style: const TextStyle(fontSize: DesktopMetrics.body),
+                  ),
                 ),
                 Text(
                   current.toStringAsFixed(2),
                   style: TextStyle(
                     color: context.palette.mutedText,
-                    fontSize: 14,
+                    fontSize: DesktopMetrics.body,
                   ),
                 ),
               ],
             ),
-            Slider(
-              value: current,
-              min: min,
-              max: max,
-              onChanged: (next) => onChanged(id, next),
-            ),
+            slider,
           ],
         );
       case 'toggle':
+        final toggle = DesktopToggle(
+          value: value == true,
+          onChanged: (next) => onChanged(id, next),
+        );
+        if (inspector) {
+          return property(
+            Align(alignment: Alignment.centerLeft, child: toggle),
+          );
+        }
         return Row(
           children: [
-            Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
-            Switch(
-              value: value == true,
-              onChanged: (next) => onChanged(id, next),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: DesktopMetrics.body),
+              ),
             ),
+            toggle,
           ],
         );
       case 'select':
@@ -117,52 +209,59 @@ class _ModuleControl extends StatelessWidget {
                 .toSet()
                 .take(64)
                 .toList();
-        return DesktopSelectField<String>(
-          key: ValueKey('select-$id'),
-          label: label,
-          valueLabel: options.contains(value)
-              ? (localizePreview
-                    ? context.previewLabel(value as String)
-                    : value as String)
-              : '—',
-          entries: [
-            for (final option in options)
-              DesktopMenuEntry(
-                value: option,
-                label: localizePreview ? context.previewLabel(option) : option,
-              ),
-          ],
-          onSelected: (next) => onChanged(id, next),
+        return property(
+          DesktopSelectField<String>(
+            showLabel: !inspector,
+            key: ValueKey('select-$id'),
+            label: label,
+            valueLabel: options.contains(value)
+                ? (localizePreview
+                      ? context.previewLabel(value as String)
+                      : value as String)
+                : '—',
+            entries: [
+              for (final option in options)
+                DesktopMenuEntry(
+                  value: option,
+                  label: localizePreview
+                      ? context.previewLabel(option)
+                      : option,
+                ),
+            ],
+            onSelected: (next) => onChanged(id, next),
+          ),
         );
       case 'text':
       case 'number':
-        return _ModuleTextField(
-          value: value?.toString() ?? '',
-          label: label,
-          numeric: field['type'] == 'number',
-          onChanged: (next) {
-            if (field['type'] == 'number') {
-              final parsed = num.tryParse(next);
-              if (parsed != null) onChanged(id, parsed);
-            } else {
-              onChanged(id, next);
-            }
-          },
+        return property(
+          _ModuleTextField(
+            value: value?.toString() ?? '',
+            label: inspector ? null : label,
+            numeric: field['type'] == 'number',
+            onChanged: (next) {
+              if (field['type'] == 'number') {
+                final parsed = num.tryParse(next);
+                if (parsed != null) onChanged(id, parsed);
+              } else {
+                onChanged(id, next);
+              }
+            },
+          ),
         );
       case 'button':
         return DesktopIconButton(
           onPressed: () => onChanged(id, true),
-          icon: Icons.play_arrow_outlined,
+          icon: AppIcons.play,
           label: label,
           tooltip: label,
-          size: 34,
+          size: DesktopMetrics.control,
         );
       case 'label':
         return Text(
           values.containsKey(id) ? '$label: ${values[id]}' : label,
           style: TextStyle(
             color: context.palette.mutedText,
-            fontSize: 14,
+            fontSize: DesktopMetrics.body,
             height: 1.5,
           ),
         );
@@ -182,7 +281,7 @@ class _ModuleTextField extends StatefulWidget {
     required this.onChanged,
   });
   final String value;
-  final String label;
+  final String? label;
   final bool numeric;
   final ValueChanged<String> onChanged;
   @override
@@ -226,8 +325,13 @@ class _ModuleTextFieldState extends State<_ModuleTextField> {
   @override
   Widget build(BuildContext context) => TextField(
     controller: _controller,
-    style: const TextStyle(fontSize: 14),
-    decoration: InputDecoration(labelText: widget.label),
+    style: const TextStyle(fontSize: DesktopMetrics.body),
+    decoration: widget.label == null
+        ? const InputDecoration(
+            isDense: true,
+            contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          )
+        : InputDecoration(labelText: widget.label),
     keyboardType: widget.numeric ? TextInputType.number : TextInputType.text,
     onChanged: widget.onChanged,
   );

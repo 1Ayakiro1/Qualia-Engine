@@ -40,6 +40,11 @@ int main(int argc, char** argv) {
   fl_native_vsync_request(self, 1);
   wait_for(1);
   gtk_widget_show_all(window);
+  fl_native_vsync_configure_input(window, nullptr);
+  if (g_str_has_prefix(G_OBJECT_TYPE_NAME(gtk_widget_get_display(window)), "GdkWayland") &&
+      g_strcmp0(g_getenv("QUALIA_NATIVE_VSYNC"), "0") != 0) {
+    assert(!gdk_window_get_event_compression(gtk_widget_get_window(window)));
+  }
   // A worker callback must return to the platform thread and batch all batons.
   std::thread worker([&] {
     fl_native_vsync_request(self, 2);

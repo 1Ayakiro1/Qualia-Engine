@@ -98,6 +98,798 @@ abstract class AppLocalizations {
     Locale('ru'),
   ];
 
+  /// No description provided for @headset.
+  ///
+  /// In en, this message translates to:
+  /// **'Neurointerface'**
+  String get headset;
+
+  /// No description provided for @eegReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'EEG replay'**
+  String get eegReplay;
+
+  /// No description provided for @eegReplayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The left and right electrode pairs share 100% of the measured 8–12 Hz power. Each packet represents one second of EEG, with a new window every 0.5 s. The higher value selects a branch; it does not predict hand movement.'**
+  String get eegReplayHelp;
+
+  /// No description provided for @visualWorkDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'EEG replay · Compare 8–12 Hz power on the left and right, then follow the selected branch to its script.'**
+  String get visualWorkDescription;
+
+  /// No description provided for @headsetSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure headset'**
+  String get headsetSetup;
+
+  /// No description provided for @headsetChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a headset'**
+  String get headsetChoose;
+
+  /// No description provided for @headsetWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for samples…'**
+  String get headsetWaiting;
+
+  /// No description provided for @headsetLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal interrupted. Check the source and reconnect if needed.'**
+  String get headsetLost;
+
+  /// No description provided for @headsetStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read or save the profile. Current settings apply to this connection.'**
+  String get headsetStorage;
+
+  /// No description provided for @headsetDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get headsetDisconnect;
+
+  /// No description provided for @headsetBind.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this source'**
+  String get headsetBind;
+
+  /// No description provided for @headsetConnectInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to input'**
+  String get headsetConnectInput;
+
+  /// No description provided for @headsetUnbind.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink source'**
+  String get headsetUnbind;
+
+  /// No description provided for @headsetAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to canvas'**
+  String get headsetAdd;
+
+  /// No description provided for @headsetPorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect signal to an object input, level to a numeric input (RMS), or movement to a numeric input after calibration.'**
+  String get headsetPorts;
+
+  /// No description provided for @headsetChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Electrodes'**
+  String get headsetChannels;
+
+  /// No description provided for @headsetLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel labels in stream order, separated by commas'**
+  String get headsetLabels;
+
+  /// No description provided for @headsetEditLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Map channels'**
+  String get headsetEditLabels;
+
+  /// No description provided for @headsetLabelsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one unique label per channel, up to 16 characters each.'**
+  String get headsetLabelsError;
+
+  /// No description provided for @headsetAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get headsetAll;
+
+  /// No description provided for @headsetGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitivity'**
+  String get headsetGain;
+
+  /// No description provided for @headsetAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Common average reference'**
+  String get headsetAverage;
+
+  /// No description provided for @headsetSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync to local LSL clock'**
+  String get headsetSync;
+
+  /// No description provided for @headsetTolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum uncertainty'**
+  String get headsetTolerance;
+
+  /// No description provided for @headsetOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Timestamp adjustment'**
+  String get headsetOffset;
+
+  /// No description provided for @headsetClock.
+  ///
+  /// In en, this message translates to:
+  /// **'LSL offset / uncertainty'**
+  String get headsetClock;
+
+  /// No description provided for @headsetUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for clock sync. Output paused. Check the tolerance or turn off sync.'**
+  String get headsetUnlocked;
+
+  /// No description provided for @headsetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply settings'**
+  String get headsetSave;
+
+  /// No description provided for @headsetReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore defaults'**
+  String get headsetReset;
+
+  /// No description provided for @headsetRecalibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing electrodes, reference or gain clears the movement profile.'**
+  String get headsetRecalibrate;
+
+  /// No description provided for @calibration.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibration'**
+  String get calibration;
+
+  /// No description provided for @trialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Motor imagery'**
+  String get trialTitle;
+
+  /// No description provided for @trialIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your hands still. Alternate between rest and imagining a fist closing. Four pairs of cues take 32 seconds. Stay on this tab.'**
+  String get trialIntro;
+
+  /// No description provided for @trialDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulator: rehearse the cues. The generated signal does not respond to imagery.'**
+  String get trialDemo;
+
+  /// No description provided for @trialRate.
+  ///
+  /// In en, this message translates to:
+  /// **'This trial needs at least 32 Hz.'**
+  String get trialRate;
+
+  /// No description provided for @trialStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start trial'**
+  String get trialStart;
+
+  /// No description provided for @trialStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop trial'**
+  String get trialStop;
+
+  /// No description provided for @trialLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left hand'**
+  String get trialLeft;
+
+  /// No description provided for @trialRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right hand'**
+  String get trialRight;
+
+  /// No description provided for @trialRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Relax your hands'**
+  String get trialRest;
+
+  /// No description provided for @trialImagine.
+  ///
+  /// In en, this message translates to:
+  /// **'Imagine closing your fist'**
+  String get trialImagine;
+
+  /// No description provided for @trialInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'The signal changed or stopped. Start a new trial.'**
+  String get trialInterrupted;
+
+  /// No description provided for @trialResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Correctly identified phases (held-out pairs)'**
+  String get trialResult;
+
+  /// No description provided for @trialWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest and imagery were not distinct enough. Check electrode selection and try again.'**
+  String get trialWeak;
+
+  /// No description provided for @trialApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to movement'**
+  String get trialApply;
+
+  /// No description provided for @trialClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear calibration'**
+  String get trialClear;
+
+  /// No description provided for @trialActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement profile active'**
+  String get trialActive;
+
+  /// No description provided for @tabNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next tab'**
+  String get tabNext;
+
+  /// No description provided for @tabPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous tab'**
+  String get tabPrevious;
+
+  /// No description provided for @tabClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close active tab'**
+  String get tabClose;
+
+  /// No description provided for @tabCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Open tab picker'**
+  String get tabCreate;
+
+  /// No description provided for @focusCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus workspace canvas'**
+  String get focusCanvas;
+
+  /// No description provided for @resizePane.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize pane with Left and Right arrows'**
+  String get resizePane;
+
+  /// No description provided for @headsetShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Add neurointerface'**
+  String get headsetShortcut;
+
+  /// No description provided for @renderPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get renderPerformance;
+
+  /// No description provided for @renderBackend.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics backend (Linux)'**
+  String get renderBackend;
+
+  /// No description provided for @renderRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies after restarting the app. Impeller is experimental; if startup fails, delete ~/.config/com.ayakiro.bci_engine/render-backend to restore Auto.'**
+  String get renderRestart;
+
+  /// No description provided for @renderDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Presentation settings do not change signal acquisition or processing clocks.'**
+  String get renderDescription;
+
+  /// No description provided for @renderBackendDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto uses the Flutter default. Skia and Impeller use your system graphics driver.'**
+  String get renderBackendDescription;
+
+  /// No description provided for @renderQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas grid quality'**
+  String get renderQuality;
+
+  /// No description provided for @renderQualityDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance shows only the coarse grid. Balanced and Quality retain all grid levels.'**
+  String get renderQualityDescription;
+
+  /// No description provided for @renderBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get renderBalanced;
+
+  /// No description provided for @renderHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get renderHigh;
+
+  /// No description provided for @renderAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get renderAuto;
+
+  /// No description provided for @renderFrameRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Live signal update rate'**
+  String get renderFrameRate;
+
+  /// No description provided for @renderFrameRateDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Caps session metrics and spectrogram updates only. Canvas interaction and app animations still follow display timing.'**
+  String get renderFrameRateDescription;
+
+  /// No description provided for @lslUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'LSL is unavailable: install liblsl and restart the app.'**
+  String get lslUnavailable;
+
+  /// No description provided for @lslSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'LSL: working…'**
+  String get lslSearching;
+
+  /// No description provided for @lslDiscoveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover LSL streams on your local network when needed.'**
+  String get lslDiscoveryHint;
+
+  /// No description provided for @lslDiscover.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover LSL'**
+  String get lslDiscover;
+
+  /// No description provided for @lslOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the LSL stream.'**
+  String get lslOpenFailed;
+
+  /// No description provided for @lslFound.
+  ///
+  /// In en, this message translates to:
+  /// **'LSL: {count} stream(s) found'**
+  String lslFound(int count);
+
+  /// No description provided for @savedSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved sessions (EDF)'**
+  String get savedSessions;
+
+  /// No description provided for @signalSourceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source} · {channels} ch · {rate} Hz'**
+  String signalSourceDescription(String source, int channels, String rate);
+
+  /// No description provided for @importEdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Import EDF'**
+  String get importEdf;
+
+  /// No description provided for @exportEdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export selected EDF'**
+  String get exportEdf;
+
+  /// No description provided for @workspaceCanvasHints.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas hints'**
+  String get workspaceCanvasHints;
+
+  /// No description provided for @sceneCreateGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Create group'**
+  String get sceneCreateGroup;
+
+  /// No description provided for @sceneEditGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit group'**
+  String get sceneEditGroup;
+
+  /// No description provided for @sceneGroupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get sceneGroupName;
+
+  /// No description provided for @sceneMoveToGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to group'**
+  String get sceneMoveToGroup;
+
+  /// No description provided for @sceneRemoveFromGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from group'**
+  String get sceneRemoveFromGroup;
+
+  /// No description provided for @sceneDissolveGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Dissolve group'**
+  String get sceneDissolveGroup;
+
+  /// No description provided for @workspaceObjectVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible on canvas'**
+  String get workspaceObjectVisible;
+
+  /// No description provided for @inspectorVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'On canvas'**
+  String get inspectorVisible;
+
+  /// No description provided for @inspectorCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas size'**
+  String get inspectorCanvas;
+
+  /// No description provided for @inspectorWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get inspectorWidth;
+
+  /// No description provided for @inspectorHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get inspectorHeight;
+
+  /// No description provided for @inspectorApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get inspectorApply;
+
+  /// No description provided for @inspectorLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'2,000 to 100,000 pixels per axis'**
+  String get inspectorLimits;
+
+  /// No description provided for @workspaceObjectGeometry.
+  ///
+  /// In en, this message translates to:
+  /// **'Position and size'**
+  String get workspaceObjectGeometry;
+
+  /// No description provided for @canvasEraser.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser'**
+  String get canvasEraser;
+
+  /// No description provided for @canvasBrush.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush'**
+  String get canvasBrush;
+
+  /// No description provided for @canvasBrushColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush color'**
+  String get canvasBrushColor;
+
+  /// No description provided for @canvasColorWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get canvasColorWhite;
+
+  /// No description provided for @canvasColorBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get canvasColorBlack;
+
+  /// No description provided for @canvasDiameter.
+  ///
+  /// In en, this message translates to:
+  /// **'Diameter'**
+  String get canvasDiameter;
+
+  /// No description provided for @workspaceSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save workspace'**
+  String get workspaceSave;
+
+  /// No description provided for @workspaceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace saved'**
+  String get workspaceSaved;
+
+  /// No description provided for @sceneSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'SCENE OBJECTS'**
+  String get sceneSelection;
+
+  /// No description provided for @sceneCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse scene selection'**
+  String get sceneCollapse;
+
+  /// No description provided for @sceneExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand scene selection'**
+  String get sceneExpand;
+
+  /// No description provided for @sceneNoObjects.
+  ///
+  /// In en, this message translates to:
+  /// **'No objects found'**
+  String get sceneNoObjects;
+
+  /// No description provided for @sceneSelectObject.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an object'**
+  String get sceneSelectObject;
+
+  /// No description provided for @workspaceSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the workspace. Your draft is still available.'**
+  String get workspaceSaveFailed;
+
+  /// No description provided for @canvasFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullscreen canvas'**
+  String get canvasFullscreen;
+
+  /// No description provided for @canvasExitFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit canvas fullscreen'**
+  String get canvasExitFullscreen;
+
+  /// No description provided for @canvasScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Save canvas screenshot'**
+  String get canvasScreenshot;
+
+  /// No description provided for @canvasScreenshotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas screenshot saved'**
+  String get canvasScreenshotSaved;
+
+  /// No description provided for @canvasScreenshotFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the canvas screenshot.'**
+  String get canvasScreenshotFailed;
+
+  /// No description provided for @workspaceUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save workspace changes?'**
+  String get workspaceUnsavedTitle;
+
+  /// No description provided for @workspaceUnsavedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your workspace has unsaved changes. Save them before closing, or discard changes since the last save.'**
+  String get workspaceUnsavedMessage;
+
+  /// No description provided for @workspaceDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t save'**
+  String get workspaceDiscard;
+
+  /// No description provided for @workspaceUndoNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Action undone'**
+  String get workspaceUndoNotice;
+
+  /// No description provided for @workspaceRedoNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Action redone'**
+  String get workspaceRedoNotice;
+
+  /// No description provided for @privacyDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data privacy'**
+  String get privacyDataTitle;
+
+  /// No description provided for @privacyDataDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Local processing is the default. Optional diagnostics are disabled until you explicitly enable them.'**
+  String get privacyDataDescription;
+
+  /// No description provided for @privacyCrashReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports'**
+  String get privacyCrashReports;
+
+  /// No description provided for @privacyCrashReportsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow anonymized crash diagnostics to be prepared for an external reporting service. No report is sent by this build.'**
+  String get privacyCrashReportsDescription;
+
+  /// No description provided for @privacyMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage metrics'**
+  String get privacyMetrics;
+
+  /// No description provided for @privacyMetricsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent to optional usage metrics. This build has no metrics upload service and sends no metrics.'**
+  String get privacyMetricsDescription;
+
+  /// No description provided for @privacyExternalData.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow data outside the app'**
+  String get privacyExternalData;
+
+  /// No description provided for @privacyExternalDataDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Supabase sign-in, catalog, covers, documentation updates and explicit publishing. Off blocks new application HTTP requests. It does not sandbox installed modules or cancel requests already sent.'**
+  String get privacyExternalDataDescription;
+
+  /// No description provided for @privacyOutboundLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Outbound audit: logs/outbound.jsonl in the local app data directory. Records destination, field names, byte count and response/failure, never field values or tokens. Browser sign-in is recorded as a handoff, not a completed transfer. See docs/DATA_PRIVACY.md.'**
+  String get privacyOutboundLog;
+
+  /// No description provided for @workspaceHideFully.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide completely'**
+  String get workspaceHideFully;
+
+  /// No description provided for @workspaceShowFully.
+  ///
+  /// In en, this message translates to:
+  /// **'Show completely'**
+  String get workspaceShowFully;
+
+  /// No description provided for @railBottomZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom of rail'**
+  String get railBottomZone;
+
+  /// No description provided for @railUnusedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Unused items'**
+  String get railUnusedItems;
+
+  /// No description provided for @railUsedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'On the rail'**
+  String get railUsedItems;
+
+  /// No description provided for @railPinBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to bottom'**
+  String get railPinBottom;
+
+  /// No description provided for @railPinTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to top'**
+  String get railPinTop;
+
+  /// No description provided for @railDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag buttons into the rail to add or reorder them. Drag back here to remove. Click to toggle; Alt + ↑ / ↓ moves a focused button.'**
+  String get railDragHint;
+
   /// No description provided for @logicBlocks.
   ///
   /// In en, this message translates to:
@@ -284,6 +1076,186 @@ abstract class AppLocalizations {
   /// **'New workspace'**
   String get workspaceCreate;
 
+  /// No description provided for @workspaceCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get workspaceCreateAction;
+
+  /// No description provided for @workspaceNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, EEG analysis'**
+  String get workspaceNameHint;
+
+  /// No description provided for @workspaceDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Project goals or notes for your team'**
+  String get workspaceDescriptionHint;
+
+  /// No description provided for @workspaceOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'optional'**
+  String get workspaceOptional;
+
+  /// No description provided for @docsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search documentation'**
+  String get docsSearch;
+
+  /// No description provided for @docsContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get docsContents;
+
+  /// No description provided for @docsOnPage.
+  ///
+  /// In en, this message translates to:
+  /// **'On this page'**
+  String get docsOnPage;
+
+  /// No description provided for @docsLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get docsLinkCopied;
+
+  /// No description provided for @docsCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy to the clipboard.'**
+  String get docsCopyFailed;
+
+  /// No description provided for @docsOpenExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Visual work'**
+  String get docsOpenExample;
+
+  /// No description provided for @docsFirstWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window 1'**
+  String get docsFirstWindow;
+
+  /// No description provided for @docsSecondWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window 2'**
+  String get docsSecondWindow;
+
+  /// No description provided for @docsEeg.
+  ///
+  /// In en, this message translates to:
+  /// **'EEG'**
+  String get docsEeg;
+
+  /// No description provided for @docsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Documentation updated'**
+  String get docsUpdated;
+
+  /// No description provided for @docsNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No articles found'**
+  String get docsNothingFound;
+
+  /// No description provided for @docsTrySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another term or clear the search.'**
+  String get docsTrySearch;
+
+  /// No description provided for @docsReadNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Related articles'**
+  String get docsReadNext;
+
+  /// No description provided for @docsOpenOnSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Open article on the website'**
+  String get docsOpenOnSite;
+
+  /// No description provided for @docsRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get docsRefresh;
+
+  /// No description provided for @docsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating…'**
+  String get docsLoading;
+
+  /// No description provided for @docsOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Local copy'**
+  String get docsOffline;
+
+  /// No description provided for @docsOfflineHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow external data in privacy settings to update articles from nervegears.ru.'**
+  String get docsOfflineHelp;
+
+  /// No description provided for @docsUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The website is unavailable. Showing a local copy.'**
+  String get docsUpdateFailed;
+
+  /// No description provided for @docsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load documentation.'**
+  String get docsUnavailable;
+
+  /// No description provided for @docsLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the article in your browser.'**
+  String get docsLaunchFailed;
+
+  /// No description provided for @docsCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get docsCodeCopied;
+
+  /// No description provided for @docsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get docsNote;
+
+  /// No description provided for @docsWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get docsWarning;
+
+  /// No description provided for @docsPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous article'**
+  String get docsPrevious;
+
+  /// No description provided for @docsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next article'**
+  String get docsNext;
+
   /// No description provided for @workspaceEdit.
   ///
   /// In en, this message translates to:
@@ -302,11 +1274,29 @@ abstract class AppLocalizations {
   /// **'Delete “{name}” and its graph? This does not remove modules from the library.'**
   String workspaceDeleteConfirm(String name);
 
-  /// No description provided for @workspaceImport.
+  /// No description provided for @workspaceImportFile.
   ///
   /// In en, this message translates to:
-  /// **'Import workspace'**
-  String get workspaceImport;
+  /// **'Import from file'**
+  String get workspaceImportFile;
+
+  /// No description provided for @workspaceImportFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from folder'**
+  String get workspaceImportFolder;
+
+  /// No description provided for @workspaceExportFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Export to folder'**
+  String get workspaceExportFolder;
+
+  /// No description provided for @workspaceCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get workspaceCurrent;
 
   /// No description provided for @workspaceExport.
   ///
@@ -413,14 +1403,62 @@ abstract class AppLocalizations {
   /// No description provided for @navigationEditableHint.
   ///
   /// In en, this message translates to:
-  /// **'Click a combination to change it, then Save or Ctrl+Enter to confirm. Changes are saved and apply to controls and menus. Esc cancels capture; Reset restores defaults.'**
+  /// **'Select a command to change its shortcut.'**
   String get navigationEditableHint;
+
+  /// No description provided for @navigationSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search commands or shortcuts'**
+  String get navigationSearch;
+
+  /// No description provided for @navigationChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified'**
+  String get navigationChanged;
+
+  /// No description provided for @navigationNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No commands found. Check the name or shortcut.'**
+  String get navigationNoResults;
+
+  /// No description provided for @navigationNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'All shortcuts use their defaults.'**
+  String get navigationNoChanges;
 
   /// No description provided for @navigationReset.
   ///
   /// In en, this message translates to:
-  /// **'Reset shortcuts'**
+  /// **'Reset all'**
   String get navigationReset;
+
+  /// No description provided for @navigationRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore default shortcut'**
+  String get navigationRestore;
+
+  /// No description provided for @navigationResetQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the default shortcuts for all commands?'**
+  String get navigationResetQuestion;
+
+  /// No description provided for @navigationCaptureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl+Enter: save · Esc: cancel'**
+  String get navigationCaptureHint;
+
+  /// No description provided for @navigationInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Already assigned to “{command}”'**
+  String navigationInUse(String command);
 
   /// No description provided for @navigationConflict.
   ///
@@ -731,8 +1769,38 @@ abstract class AppLocalizations {
   /// No description provided for @workspaceSelectHint.
   ///
   /// In en, this message translates to:
-  /// **'Shift + click to select multiple modules'**
+  /// **'Shift / Alt + click — select multiple; Space + drag — pan canvas'**
   String get workspaceSelectHint;
+
+  /// No description provided for @workspaceCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get workspaceCopy;
+
+  /// No description provided for @workspaceCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get workspaceCut;
+
+  /// No description provided for @workspacePaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get workspacePaste;
+
+  /// No description provided for @workspaceMoveJunction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move point'**
+  String get workspaceMoveJunction;
+
+  /// No description provided for @workspaceClipboardFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy or paste nodes. Check module availability and scene size.'**
+  String get workspaceClipboardFailed;
 
   /// Host UI: Supabase Auth is unavailable.
   ///
@@ -2665,13 +3733,13 @@ abstract class AppLocalizations {
   /// Host UI: Return to modules
   ///
   /// In en, this message translates to:
-  /// **'Return to modules'**
+  /// **'Return to start'**
   String get textReturnToModules304;
 
   /// Host UI: MMB / drag to pan · wheel to zoom · F to frame
   ///
   /// In en, this message translates to:
-  /// **'MMB / drag to pan · wheel to zoom · F to frame'**
+  /// **'MMB to pan · Ctrl + wheel to zoom · F to frame'**
   String get textMMBDragToPanWheelToZoom305;
 
   /// Host UI: Select an opposite port · Esc to cancel
@@ -3735,7 +4803,7 @@ abstract class AppLocalizations {
   /// Application-owned UI text
   ///
   /// In en, this message translates to:
-  /// **'Built-in signal generator (256 Hz, 8 channels). Used for development without hardware.'**
+  /// **'Built-in signal generator (256 Hz, 1 channel). Used for development without hardware.'**
   String get deviceSimulatorDescription;
 
   /// Application-owned UI text

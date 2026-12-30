@@ -1,6 +1,9 @@
+import 'app_icons.dart';
+
 import 'package:flutter/material.dart';
 
 import 'app_palette.dart';
+import 'desktop_metrics.dart';
 
 /// Shared visual language of the engine shell (dark-first, minimal).
 ///
@@ -19,6 +22,12 @@ class AppTheme {
   /// hover highlight over the same short interval, so nothing snaps in.
   static const Duration hoverDuration = Duration(milliseconds: 140);
   static const Curve hoverCurve = Curves.easeOut;
+
+  /// Action controls share the desktop toolbar's radius, never M3 pills/circles.
+  static const controlBorderRadius = DesktopMetrics.controlRadius;
+  static const controlShape = RoundedRectangleBorder(
+    borderRadius: controlBorderRadius,
+  );
 
   static final ThemeData _darkTheme = _build(AppPalette.dark);
   static final ThemeData _lightTheme = _build(AppPalette.light);
@@ -51,45 +60,131 @@ class AppTheme {
           inverseSurface: palette.panel,
           onInverseSurface: palette.text,
         );
+    final action =
+        const ButtonStyle(
+          shape: WidgetStatePropertyAll(controlShape),
+          minimumSize: WidgetStatePropertyAll(Size(64, DesktopMetrics.control)),
+          padding: WidgetStatePropertyAll(DesktopMetrics.controlPadding),
+          iconSize: WidgetStatePropertyAll(DesktopMetrics.icon),
+          textStyle: WidgetStatePropertyAll(DesktopMetrics.actionLabel),
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ).copyWith(
+          side: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.focused)
+                ? BorderSide(color: palette.mutedText, width: 2)
+                : null,
+          ),
+        );
+    const fieldBorder = OutlineInputBorder(
+      borderRadius: controlBorderRadius,
+      borderSide: BorderSide.none,
+    );
+    TextStyle type(double size, double line, {FontWeight? weight}) => TextStyle(
+      fontSize: size,
+      height: line / size,
+      letterSpacing: 0,
+      fontWeight: weight ?? FontWeight.w400,
+      color: palette.text,
+    );
+    final body = type(DesktopMetrics.body, 20);
+    final heading = type(DesktopMetrics.heading, 24, weight: FontWeight.w600);
+    final title = type(DesktopMetrics.pageTitle, 32, weight: FontWeight.w600);
     return base.copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: palette.background,
       canvasColor: palette.background,
       dividerColor: palette.hover,
+      textButtonTheme: TextButtonThemeData(style: action),
+      filledButtonTheme: FilledButtonThemeData(style: action),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: action),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: action),
+      iconButtonTheme: IconButtonThemeData(
+        style: action.copyWith(
+          minimumSize: const WidgetStatePropertyAll(
+            Size.square(DesktopMetrics.control),
+          ),
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.black
+              : Colors.white,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.white
+              : const Color(0xFF454545),
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        thumbIcon: const WidgetStatePropertyAll(
+          Icon(AppIcons.circleFilled, size: 0),
+        ),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        padding: EdgeInsets.zero,
+      ),
       scrollbarTheme: ScrollbarThemeData(
         thickness: const WidgetStatePropertyAll(3),
         radius: const Radius.circular(3),
         trackVisibility: const WidgetStatePropertyAll(false),
         thumbColor: WidgetStatePropertyAll(palette.mutedText.withAlpha(100)),
       ),
-      textTheme: base.textTheme.apply(
-        bodyColor: palette.text,
-        displayColor: palette.text,
-      ),
+      textTheme: base.textTheme
+          .apply(bodyColor: palette.text, displayColor: palette.text)
+          .copyWith(
+            headlineSmall: title,
+            titleLarge: title,
+            titleMedium: heading,
+            titleSmall: type(
+              DesktopMetrics.subheading,
+              22,
+              weight: FontWeight.w600,
+            ),
+            bodyLarge: body,
+            bodyMedium: body,
+            bodySmall: type(DesktopMetrics.secondary, 18),
+            labelLarge: DesktopMetrics.actionLabel.copyWith(
+              color: palette.text,
+            ),
+            labelMedium: type(
+              DesktopMetrics.secondary,
+              18,
+              weight: FontWeight.w500,
+            ),
+            labelSmall: type(
+              DesktopMetrics.caption,
+              16,
+              weight: FontWeight.w500,
+            ),
+          ),
       appBarTheme: AppBarTheme(
         backgroundColor: palette.background,
         foregroundColor: palette.text,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        toolbarHeight: 36,
+        toolbarHeight: DesktopMetrics.control,
+        titleTextStyle: heading,
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         color: palette.panel,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        shape: const RoundedRectangleBorder(
+          borderRadius: DesktopMetrics.panelRadius,
+        ),
         margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: palette.panel,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        titleTextStyle: TextStyle(
-          color: palette.text,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
+        shape: const RoundedRectangleBorder(
+          borderRadius: DesktopMetrics.panelRadius,
         ),
-        contentTextStyle: TextStyle(color: palette.text, fontSize: 14),
+        titleTextStyle: heading,
+        contentTextStyle: body,
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: palette.background,
@@ -99,26 +194,32 @@ class AppTheme {
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: palette.panel,
-        labelStyle: TextStyle(color: palette.text),
+        shape: controlShape,
+        labelStyle: type(DesktopMetrics.secondary, 18),
       ),
       inputDecorationTheme: InputDecorationTheme(
         // Borderless filled fields: the fill contrast replaces outlines.
         filled: true,
         fillColor: palette.background,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
+        border: fieldBorder,
+        enabledBorder: fieldBorder,
+        focusedBorder: fieldBorder.copyWith(
+          borderSide: BorderSide(color: palette.mutedText, width: 2),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: DesktopMetrics.inset,
+          vertical: DesktopMetrics.gap,
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
+        prefixIconConstraints: const BoxConstraints.tightFor(
+          width: DesktopMetrics.control,
+          height: DesktopMetrics.control,
+        ),
+        suffixIconConstraints: const BoxConstraints.tightFor(
+          width: DesktopMetrics.control,
+          height: DesktopMetrics.control,
         ),
         isDense: true,
-        hintStyle: TextStyle(color: palette.mutedText, fontSize: 12),
+        hintStyle: body.copyWith(color: palette.mutedText),
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: palette.text,
@@ -128,7 +229,7 @@ class AppTheme {
       tooltipTheme: TooltipThemeData(
         waitDuration: const Duration(seconds: 1),
         showDuration: const Duration(seconds: 4),
-        textStyle: TextStyle(color: palette.text, fontSize: 14),
+        textStyle: type(DesktopMetrics.secondary, 18),
       ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

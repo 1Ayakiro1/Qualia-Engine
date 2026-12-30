@@ -9,6 +9,7 @@ import 'package:bci_engine/features/modules/modules_screen.dart';
 import 'package:bci_engine/features/modules/module_ui.dart';
 import 'package:bci_engine/state/workspace_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,76 @@ Future<void> tab(WidgetTester tester, {bool backwards = false}) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets(
+    'command search, notifications and overlays return keyboard focus',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const ProviderScope(child: BciApp()));
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('global search field'));
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+      await tester.enterText(field, 'neurointerface');
+      await tester.pumpAndSettle();
+      expect(find.text('Add neurointerface'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(
+        FocusManager.instance.primaryFocus?.debugLabel,
+        'Add neurointerface',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Configure headset'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Configure headset'), findsNothing);
+      for (
+        var i = 0;
+        i < 60 &&
+            FocusManager.instance.primaryFocus?.debugLabel != 'Notifications';
+        i++
+      ) {
+        await tab(tester);
+      }
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Notifications');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Notifications'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Notifications'), findsNothing);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Notifications');
+    },
+  );
+  testWidgets('long menu labels wrap beside shortcuts and remain selectable', (
+    tester,
+  ) async {
+    const label = 'Переместить выделенные модули в другое рабочее пространство';
+    String? result;
+    await tester.pumpWidget(
+      themed(
+        DesktopMenuSurface<String>(
+          width: 280,
+          entries: const [
+            DesktopMenuEntry(value: 'move', label: label, shortcut: 'Ctrl+M'),
+          ],
+          onSelected: (entry) => result = entry.value,
+        ),
+      ),
+    );
+    for (final text in [label, 'Ctrl+M']) {
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+      expect(paragraph.didExceedMaxLines, isFalse);
+    }
+    await tester.tap(find.text(label));
+    expect(result, 'move');
+  });
   testWidgets(
     'shared actions tab once, skip disabled and activate with Enter/Space',
     (tester) async {
@@ -328,7 +399,7 @@ void main() {
         tester.getSize(find.byType(ActiveModuleView).last),
         const Size(1400, 900),
       );
-      await tester.tap(find.byType(Switch).last);
+      await tester.tap(find.byType(DesktopToggle).last);
       await tester.pumpAndSettle();
       expect(node.settings['active'], true);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);

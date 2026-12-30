@@ -23,7 +23,9 @@ version_file = archive.extractfile("VERSION")
 version = version_file.read().decode().strip()
 prefix = f"Qualia-Engine-{version}-source"
 args.output.mkdir(parents=True, exist_ok=True)
-excluded = ("build/", "builds/", "core/build/", "tools/")
+# Version checks in source distributions require tools/qualia_ai_api.py.
+# Exclude the downloaded packager, not the source tools next to it.
+excluded = ("build/", "builds/", "core/build/", "tools/appimagetool-")
 with tarfile.open(args.output / (prefix + ".tar.gz"), "w:gz") as tar, zipfile.ZipFile(args.output / (prefix + ".zip"), "w", compression=zipfile.ZIP_DEFLATED) as zip:
     for entry in archive:
         if entry.name.startswith(excluded):

@@ -1,0 +1,52 @@
+{
+  "format": "qualia-module",
+  "schemaVersion": 1,
+  "runtime": "process-v1",
+  "platform": "linux-x64",
+  "id": "myo-lift",
+  "name": "MyoLift",
+  "version": "0.1.1",
+  "languages": [
+    "Python",
+    "Rust"
+  ],
+  "description": "Визуализация подъёма шарика в прозрачном цилиндре по входной силе миосигнала.",
+  "launch": {
+    "executable": "bin/MyoLift",
+    "arguments": [
+      "--qualia"
+    ]
+  },
+  "ports": {
+    "inputs": [
+      "strength"
+    ],
+    "outputs": []
+  },
+  "portSchemas": {
+    "inputs": {
+      "strength": {
+        "type": "number"
+      }
+    }
+  },
+  "ui": [
+    {
+      "id": "show_window",
+      "type": "button",
+      "label": "Открыть сцену"
+    },
+    {
+      "id": "strength",
+      "type": "number",
+      "label": "Сила входа (0–1)",
+      "default": 0
+    },
+    {
+      "id": "status",
+      "type": "label",
+      "label": "Миосигнал",
+      "default": "Ожидание входного сигнала"
+    }
+  ]
+}

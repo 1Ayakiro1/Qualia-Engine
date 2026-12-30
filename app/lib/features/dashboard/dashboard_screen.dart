@@ -1,3 +1,5 @@
+import '../../core/theme/desktop_metrics.dart';
+import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 
 import 'package:flutter/material.dart';
@@ -32,7 +34,7 @@ class DashboardScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: context.palette.panel,
-              borderRadius: BorderRadius.circular(17),
+              borderRadius: DesktopMetrics.panelRadius,
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -44,7 +46,7 @@ class DashboardScreen extends ConsumerWidget {
                       'NerveGears Engine',
                       style: theme.textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: DesktopMetrics.tight),
                     Text(
                       context.l10n.textInterfaceUpdatedWorkspaceReady236,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -57,7 +59,7 @@ class DashboardScreen extends ConsumerWidget {
                   onPressed: () => ref
                       .read(navSectionProvider.notifier)
                       .select(SectionId.settings),
-                  icon: const Icon(Icons.settings_outlined, size: 17),
+                  icon: const Icon(AppIcons.settings, size: 17),
                   label: Text(context.l10n.textConfigure237),
                 );
 
@@ -72,10 +74,10 @@ class DashboardScreen extends ConsumerWidget {
                             height: 42,
                             decoration: BoxDecoration(
                               color: theme.colorScheme.primary.withAlpha(35),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: DesktopMetrics.panelRadius,
                             ),
                             child: Icon(
-                              Icons.auto_awesome,
+                              AppIcons.sparkles,
                               color: theme.colorScheme.primary,
                             ),
                           ),
@@ -96,10 +98,10 @@ class DashboardScreen extends ConsumerWidget {
                       height: 42,
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primary.withAlpha(35),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: DesktopMetrics.panelRadius,
                       ),
                       child: Icon(
-                        Icons.auto_awesome,
+                        AppIcons.sparkles,
                         color: theme.colorScheme.primary,
                       ),
                     ),
@@ -114,7 +116,7 @@ class DashboardScreen extends ConsumerWidget {
         ),
         InfoCard(
           title: context.l10n.textCoreCFFI238,
-          headerIcon: Icons.memory,
+          headerIcon: AppIcons.cpu,
           trailing: StatusChip(
             label: engine.isOnline
                 ? context.l10n.textOnline239
@@ -152,7 +154,7 @@ class DashboardScreen extends ConsumerWidget {
         ),
         InfoCard(
           title: context.l10n.textQuickStart247,
-          headerIcon: Icons.bolt,
+          headerIcon: AppIcons.bolt,
           children: [
             Wrap(
               spacing: 10,
@@ -162,38 +164,38 @@ class DashboardScreen extends ConsumerWidget {
                   onPressed: () => ref
                       .read(navSectionProvider.notifier)
                       .select(SectionId.session),
-                  icon: const Icon(Icons.play_arrow),
+                  icon: const Icon(AppIcons.play),
                   label: Text(context.l10n.textStartATestSession248),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => ref
                       .read(navSectionProvider.notifier)
                       .select(SectionId.spectrogram),
-                  icon: const Icon(Icons.graphic_eq),
+                  icon: const Icon(AppIcons.waveform),
                   label: Text(context.l10n.textSpectrogramDemo249),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => ref
                       .read(navSectionProvider.notifier)
                       .select(SectionId.modules),
-                  icon: const Icon(Icons.extension_outlined),
+                  icon: const Icon(AppIcons.puzzle),
                   label: Text(context.l10n.textModuleRegistry250),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: DesktopMetrics.gap),
             Text(
               context.l10n.simulatorNotice,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: DesktopMetrics.gap),
           ],
         ),
         InfoCard(
           title: context.l10n.recentSessions,
-          headerIcon: Icons.history,
+          headerIcon: AppIcons.history,
           children: [
             KeyValue(
               keyLabel: context.hostLabel('24.09 · тест'),

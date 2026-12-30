@@ -1,3 +1,6 @@
+import '../../core/theme/desktop_metrics.dart';
+import '../../core/theme/app_icons.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +10,67 @@ import 'desktop_focus.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_theme.dart';
+
+/// Compact monochrome pill, shared by settings, devices and module controls.
+class DesktopToggle extends StatelessWidget {
+  const DesktopToggle({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    toggled: value,
+    enabled: onChanged != null,
+    child: DesktopFocusableAction(
+      onActivate: onChanged == null ? null : () => onChanged!(!value),
+      child: GestureDetector(
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        behavior: HitTestBehavior.opaque,
+        child: MouseRegion(
+          cursor: onChanged == null
+              ? SystemMouseCursors.basic
+              : SystemMouseCursors.click,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+            child: Opacity(
+              opacity: onChanged == null ? .4 : 1,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                width: 40,
+                height: 22,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: value ? Colors.white : const Color(0xFF454545),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: AnimatedAlign(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  alignment: value
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: value ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 /// Tooltip used by desktop controls throughout the shell.
 ///
@@ -27,12 +91,12 @@ class DesktopTooltip extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
     decoration: BoxDecoration(
       color: context.palette.panel,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: DesktopMetrics.panelRadius,
       boxShadow: const [
         BoxShadow(color: Colors.black54, blurRadius: 12, offset: Offset(0, 4)),
       ],
     ),
-    textStyle: TextStyle(color: context.palette.text, fontSize: 14),
+    textStyle: Theme.of(context).tooltipTheme.textStyle,
     child: child,
   );
 }
@@ -42,7 +106,7 @@ class DesktopPane extends StatelessWidget {
   const DesktopPane({
     super.key,
     required this.child,
-    this.borderRadius = const BorderRadius.all(Radius.circular(8)),
+    this.borderRadius = DesktopMetrics.panelRadius,
     this.color,
   });
 
@@ -77,34 +141,72 @@ class DesktopResizeHandle extends StatefulWidget {
 
 class _DesktopResizeHandleState extends State<DesktopResizeHandle> {
   bool _hovered = false;
+  bool _focused = false;
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: SystemMouseCursors.resizeColumn,
-    onEnter: (_) => setState(() => _hovered = true),
-    onExit: (_) => setState(() => _hovered = false),
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragUpdate: (details) => widget.onDrag(details.delta.dx),
-      child: SizedBox(
-        width: 8,
-        child: Center(
-          child: AnimatedContainer(
-            duration: AppTheme.hoverDuration,
-            curve: AppTheme.hoverCurve,
-            width: _hovered ? 2 : 1,
-            height: _hovered ? 34 : 20,
-            decoration: BoxDecoration(
-              color: _hovered
-                  ? context.palette.mutedText
-                  : context.palette.mutedText.withAlpha(110),
-              borderRadius: BorderRadius.circular(2),
+  Widget build(BuildContext context) => Semantics(
+    label: context.l10n.resizePane,
+    onIncrease: () => widget.onDrag(12),
+    onDecrease: () => widget.onDrag(-12),
+    child: FocusableActionDetector(
+      onShowFocusHighlight: (value) => setState(() => _focused = value),
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.arrowLeft): _ResizeIntent(-12),
+        SingleActivator(LogicalKeyboardKey.arrowRight): _ResizeIntent(12),
+        SingleActivator(LogicalKeyboardKey.arrowLeft, shift: true):
+            _ResizeIntent(-1),
+        SingleActivator(LogicalKeyboardKey.arrowRight, shift: true):
+            _ResizeIntent(1),
+      },
+      actions: {
+        _ResizeIntent: CallbackAction<_ResizeIntent>(
+          onInvoke: (intent) {
+            widget.onDrag(intent.dx);
+            return null;
+          },
+        ),
+      },
+      child: MouseRegion(
+        cursor: SystemMouseCursors.resizeColumn,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragUpdate: (details) => widget.onDrag(details.delta.dx),
+          child: SizedBox(
+            width: 8,
+            child: Center(
+              child: AnimatedContainer(
+                duration: AppTheme.hoverDuration,
+                curve: AppTheme.hoverCurve,
+                width: _focused
+                    ? 4
+                    : _hovered
+                    ? 2
+                    : 1,
+                height: _focused
+                    ? 64
+                    : _hovered
+                    ? 34
+                    : 20,
+                decoration: BoxDecoration(
+                  color: _hovered || _focused
+                      ? context.palette.mutedText
+                      : context.palette.mutedText.withAlpha(110),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
             ),
           ),
         ),
       ),
     ),
   );
+}
+
+class _ResizeIntent extends Intent {
+  const _ResizeIntent(this.dx);
+  final double dx;
 }
 
 /// Interactive tile with the shell's unified hover behavior.
@@ -121,9 +223,10 @@ class DesktopHoverTile extends StatefulWidget {
     this.color,
     this.selectedColor,
     this.hoverColor,
-    this.borderRadius = const BorderRadius.all(Radius.circular(6)),
+    this.borderRadius = DesktopMetrics.controlRadius,
     this.cursor = SystemMouseCursors.click,
     this.keyboardFocusable = true,
+    this.onContextMenu,
     this.focusNode,
     this.label,
   });
@@ -144,6 +247,7 @@ class DesktopHoverTile extends StatefulWidget {
   final BorderRadius borderRadius;
   final MouseCursor cursor;
   final bool keyboardFocusable;
+  final VoidCallback? onContextMenu;
   final FocusNode? focusNode;
   final String? label;
 
@@ -168,10 +272,10 @@ class _DesktopHoverTileState extends State<DesktopHoverTile> {
           duration: AppTheme.hoverDuration,
           curve: AppTheme.hoverCurve,
           decoration: BoxDecoration(
-            color: _hovered
-                ? widget.hoverColor ?? palette.hover
-                : widget.selected
+            color: widget.selected
                 ? widget.selectedColor ?? palette.background
+                : _hovered
+                ? widget.hoverColor ?? palette.hover
                 : widget.color ?? palette.hover.withAlpha(0),
             borderRadius: widget.borderRadius,
           ),
@@ -182,6 +286,7 @@ class _DesktopHoverTileState extends State<DesktopHoverTile> {
     return widget.keyboardFocusable
         ? DesktopFocusableAction(
             onActivate: widget.onTap,
+            onContextMenu: widget.onContextMenu,
             focusNode: widget.focusNode,
             label: widget.label,
             child: tile,
@@ -222,10 +327,11 @@ class DesktopIconButton extends StatefulWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.size = 30,
-    this.iconSize = 17,
+    this.size = DesktopMetrics.control,
+    this.iconSize = DesktopMetrics.icon,
     this.active = false,
     this.label,
+    this.customIcon,
   });
 
   final IconData icon;
@@ -235,6 +341,7 @@ class DesktopIconButton extends StatefulWidget {
   final double iconSize;
   final bool active;
   final String? label;
+  final Widget? customIcon;
 
   @override
   State<DesktopIconButton> createState() => _DesktopIconButtonState();
@@ -272,6 +379,9 @@ class _DesktopIconButtonState extends State<DesktopIconButton> {
             child: GestureDetector(
               onTap: widget.onPressed,
               child: AnimatedContainer(
+                // An icon-only control has fixed width. Its labeled variant
+                // sizes to text, so they cannot share a constraints tween.
+                key: ValueKey(widget.label == null),
                 duration: AppTheme.hoverDuration,
                 curve: AppTheme.hoverCurve,
                 width: widget.label == null ? widget.size : null,
@@ -279,26 +389,30 @@ class _DesktopIconButtonState extends State<DesktopIconButton> {
                 alignment: Alignment.center,
                 padding: widget.label == null
                     ? EdgeInsets.zero
-                    : const EdgeInsets.symmetric(horizontal: 10),
+                    : DesktopMetrics.controlPadding,
                 decoration: BoxDecoration(
                   color: _hovered || widget.active
                       ? palette.hover
                       : palette.hover.withAlpha(0),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: AppTheme.controlBorderRadius,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    DesktopColorTransition(
-                      color: iconColor,
-                      builder: (context, color) => Icon(
-                        widget.icon,
-                        size: widget.iconSize,
-                        color: color,
-                      ),
-                    ),
+                    widget.customIcon ??
+                        DesktopColorTransition(
+                          color: iconColor,
+                          builder: (context, color) => Icon(
+                            AppIcons.resolve(
+                              widget.icon,
+                              active: widget.active,
+                            ),
+                            size: widget.iconSize,
+                            color: color,
+                          ),
+                        ),
                     if (widget.label case final label?) ...[
-                      const SizedBox(width: 7),
+                      const SizedBox(width: DesktopMetrics.gap),
                       Flexible(
                         child: DesktopColorTransition(
                           color: labelColor,
@@ -306,10 +420,8 @@ class _DesktopIconButtonState extends State<DesktopIconButton> {
                             label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: DesktopMetrics.actionLabel.copyWith(
                               color: color,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -333,11 +445,13 @@ class ExplorerSectionHeader extends StatefulWidget {
     required this.title,
     required this.expanded,
     required this.onToggle,
+    this.trailing,
   });
 
   final String title;
   final bool expanded;
   final VoidCallback onToggle;
+  final Widget? trailing;
 
   @override
   State<ExplorerSectionHeader> createState() => _ExplorerSectionHeaderState();
@@ -364,18 +478,18 @@ class _ExplorerSectionHeaderState extends State<ExplorerSectionHeader> {
             color: _hovered
                 ? context.palette.hover
                 : context.palette.hover.withAlpha(0),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: DesktopMetrics.controlRadius,
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
             child: Row(
               children: [
                 Icon(
-                  widget.expanded ? Icons.expand_more : Icons.chevron_right,
+                  widget.expanded ? AppIcons.caretDown : AppIcons.caretRight,
                   size: 16,
                   color: context.palette.text,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: DesktopMetrics.tight),
                 Expanded(
                   child: Text(
                     widget.title,
@@ -383,12 +497,13 @@ class _ExplorerSectionHeaderState extends State<ExplorerSectionHeader> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: context.palette.text,
-                      fontSize: 11,
+                      fontSize: DesktopMetrics.caption,
                       letterSpacing: .8,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
+                if (widget.trailing != null) widget.trailing!,
               ],
             ),
           ),
@@ -410,6 +525,8 @@ class ExplorerDisclosureSection extends StatelessWidget {
     required this.onToggle,
     required this.children,
     this.showDivider = true,
+    this.contentPadding = const EdgeInsets.only(top: 6, bottom: 14),
+    this.trailing,
   });
 
   final String title;
@@ -417,6 +534,8 @@ class ExplorerDisclosureSection extends StatelessWidget {
   final VoidCallback onToggle;
   final List<Widget> children;
   final bool showDivider;
+  final EdgeInsets contentPadding;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -426,15 +545,23 @@ class ExplorerDisclosureSection extends StatelessWidget {
         title: title,
         expanded: expanded,
         onToggle: onToggle,
+        trailing: trailing,
       ),
-      if (expanded) ...children,
-      if (showDivider) const Divider(height: 1),
+      if (expanded)
+        Padding(
+          padding: contentPadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      if (showDivider) const Divider(height: 9),
     ],
   );
 }
 
 /// Reusable floating context menu matching the shell's File/View menus.
-class DesktopContextMenu extends StatefulWidget {
+class DesktopContextMenu extends StatelessWidget {
   const DesktopContextMenu({
     super.key,
     required this.tooltip,
@@ -453,131 +580,16 @@ class DesktopContextMenu extends StatefulWidget {
   final Offset menuOffset;
 
   @override
-  State<DesktopContextMenu> createState() => _DesktopContextMenuState();
-}
-
-class _DesktopContextMenuState extends State<DesktopContextMenu>
-    with SingleTickerProviderStateMixin {
-  final LayerLink _layerLink = LayerLink();
-  final FocusNode _menuFocusNode = FocusNode(
-    debugLabel: 'Extension context menu',
-  );
-  late final AnimationController _animationController;
-  OverlayEntry? _overlayEntry;
-
-  @override
-  void initState() {
-    super.initState();
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 160),
-      reverseDuration: const Duration(milliseconds: 120),
-    );
-  }
-
-  @override
-  void dispose() {
-    _overlayEntry?.remove();
-    _menuFocusNode.dispose();
-    _animationController.dispose();
-    super.dispose();
-  }
-
-  void _toggle() => _overlayEntry == null ? _open() : _close();
-
-  void _open() {
-    final overlay = Overlay.of(context);
-    _overlayEntry = OverlayEntry(
-      builder: (overlayContext) => Focus(
-        focusNode: _menuFocusNode,
-        autofocus: true,
-        onKeyEvent: (node, event) {
-          if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.escape) {
-            _close();
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onTap: _close,
-                child: const SizedBox.expand(),
-              ),
-            ),
-            CompositedTransformFollower(
-              link: _layerLink,
-              showWhenUnlinked: false,
-              offset: widget.menuOffset,
-              child: Align(
-                alignment: Alignment.topLeft,
-                widthFactor: 1,
-                heightFactor: 1,
-                child: FadeTransition(
-                  opacity: CurvedAnimation(
-                    parent: _animationController,
-                    curve: Curves.easeOut,
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: DesktopMenuSurface<String>(
-                      width: desktopMenuWidth(context, [
-                        for (final action in widget.actions)
-                          DesktopMenuEntry(
-                            value: action,
-                            label: context.hostLabel(action),
-                          ),
-                      ], widget.menuWidth),
-                      entries: [
-                        for (final action in widget.actions)
-                          DesktopMenuEntry(
-                            value: action,
-                            label: context.hostLabel(action),
-                          ),
-                      ],
-                      onSelected: (entry) {
-                        widget.onSelected(entry.value);
-                        _close();
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    overlay.insert(_overlayEntry!);
-    _menuFocusNode.requestFocus();
-    _animationController.forward(from: 0);
-    setState(() {});
-  }
-
-  void _close() {
-    final entry = _overlayEntry;
-    if (entry == null) return;
-    _overlayEntry = null;
-    _animationController.reverse().whenCompleteOrCancel(() {
-      entry.remove();
-    });
-    if (mounted) setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) => CompositedTransformTarget(
-    link: _layerLink,
-    child: DesktopTooltip(
-      message: widget.tooltip,
-      child: DesktopHoverTile(
-        onTap: _toggle,
-        borderRadius: BorderRadius.circular(6),
-        child: widget.child,
-      ),
-    ),
+  Widget build(BuildContext context) => DesktopMenuButton<String>(
+    tooltip: tooltip,
+    menuOffset: menuOffset,
+    width: menuWidth,
+    entries: [
+      for (final action in actions)
+        DesktopMenuEntry(value: action, label: context.hostLabel(action)),
+    ],
+    onSelected: onSelected,
+    child: child,
   );
 }
 
@@ -626,7 +638,7 @@ class InfoCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(DesktopMetrics.section),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -644,7 +656,7 @@ class InfoCard extends StatelessWidget {
                           headerIcon: headerIcon,
                           theme: theme,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: DesktopMetrics.gap),
                         Wrap(spacing: 8, runSpacing: 4, children: [trailing!]),
                       ],
                     );
@@ -664,7 +676,7 @@ class InfoCard extends StatelessWidget {
                   );
                 },
               ),
-            const SizedBox(height: 12),
+            const SizedBox(height: DesktopMetrics.inset),
             ...children,
           ],
         ),
@@ -690,7 +702,7 @@ class _InfoCardTitle extends StatelessWidget {
     children: [
       if (headerIcon != null) ...[
         Icon(headerIcon, size: 18, color: theme.colorScheme.primary),
-        const SizedBox(width: 8),
+        const SizedBox(width: DesktopMetrics.gap),
       ],
       Flexible(child: Text(title, style: theme.textTheme.titleMedium)),
     ],
@@ -757,9 +769,9 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 56, color: theme.colorScheme.outline),
-            const SizedBox(height: 16),
+            const SizedBox(height: DesktopMetrics.section),
             Text(title, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: DesktopMetrics.gap),
             Text(
               message,
               textAlign: TextAlign.center,
@@ -778,7 +790,10 @@ class EmptyState extends StatelessWidget {
                 ),
               ),
             ],
-            if (action != null) ...[const SizedBox(height: 16), action!],
+            if (action != null) ...[
+              const SizedBox(height: DesktopMetrics.section),
+              action!,
+            ],
           ],
         ),
       ),
@@ -800,7 +815,7 @@ class MetricTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withAlpha(90),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: DesktopMetrics.panelRadius,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

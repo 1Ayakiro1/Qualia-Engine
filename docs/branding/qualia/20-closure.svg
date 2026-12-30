@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Qualia Engine · Достраивание</title>
+  <path id="arc" d="M190 200C128 144 162 34 256 34C350 34 384 144 322 200L256 86Z"/>
+  <g xmlns:xlink="http://www.w3.org/1999/xlink">
+    <use xlink:href="#arc" transform="rotate(120 256 256)"/>
+    <use xlink:href="#arc" transform="rotate(240 256 256)"/>
+  </g>
+</svg>

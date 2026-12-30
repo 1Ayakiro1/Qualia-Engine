@@ -1,3 +1,5 @@
+import '../../core/theme/desktop_metrics.dart';
+import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 
 import 'package:flutter/material.dart';
@@ -72,7 +74,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: Row(
             children: [
               _ProfileAction(
-                icon: Icons.arrow_back,
+                icon: AppIcons.arrowBack,
                 label: context.l10n.textBackToApp370,
                 onTap: widget.onBack,
               ),
@@ -81,7 +83,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 context.l10n.textProfile75,
                 style: TextStyle(
                   color: context.palette.text,
-                  fontSize: 15,
+                  fontSize: DesktopMetrics.body,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -92,7 +94,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         Expanded(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(32),
+              padding: DesktopMetrics.pagePadding,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: ref
@@ -123,18 +125,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         textAlign: TextAlign.center,
         style: TextStyle(
           color: context.palette.text,
-          fontSize: 24,
+          fontSize: DesktopMetrics.pageTitle,
           fontWeight: FontWeight.w600,
         ),
       ),
-      const SizedBox(height: 24),
+      const SizedBox(height: DesktopMetrics.page),
       _LoginProviderButton(
         label: _busy ? context.l10n.textConnectingToGitHub401 : 'GitHub',
-        icon: Icons.code,
+        icon: AppIcons.code,
         onPressed: _busy ? null : _signIn,
       ),
       if (_error != null) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: DesktopMetrics.inset),
         Text(
           context.hostLabel(_error!),
           textAlign: TextAlign.center,
@@ -158,14 +160,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           foregroundImage: avatar is String && avatar.isNotEmpty
               ? NetworkImage(avatar)
               : null,
-          child: const Icon(Icons.person_outline, size: 30),
+          child: const Icon(AppIcons.user, size: 30),
         ),
         const SizedBox(height: 14),
         Text(
           '$name',
           style: TextStyle(
             color: context.palette.text,
-            fontSize: 20,
+            fontSize: DesktopMetrics.heading,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -185,16 +187,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               style: TextStyle(color: context.palette.mutedText),
             ),
           ),
-        const SizedBox(height: 24),
+        const SizedBox(height: DesktopMetrics.page),
         _LoginProviderButton(
           label: _busy
               ? context.l10n.textSigningOut402
               : context.l10n.textSignOut403,
-          icon: Icons.logout,
+          icon: AppIcons.logout,
           onPressed: _busy ? null : _signOut,
         ),
         if (_error != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           Text(
             context.hostLabel(_error!),
             textAlign: TextAlign.center,
@@ -219,17 +221,15 @@ class _LoginProviderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 46,
+    height: DesktopMetrics.control,
     child: OutlinedButton.icon(
       onPressed: onPressed,
-      icon: Icon(icon, size: 20),
+      icon: Icon(icon),
       label: Text(label),
       style: OutlinedButton.styleFrom(
         foregroundColor: context.palette.text,
         backgroundColor: context.palette.panel,
         side: BorderSide.none,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
       ),
     ),
   );
@@ -249,12 +249,8 @@ class _ProfileAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton.icon(
     onPressed: onTap,
-    icon: Icon(icon, size: 17),
+    icon: Icon(icon),
     label: Text(label),
-    style: TextButton.styleFrom(
-      foregroundColor: context.palette.text,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    ),
+    style: TextButton.styleFrom(foregroundColor: context.palette.text),
   );
 }

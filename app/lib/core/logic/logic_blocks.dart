@@ -4,7 +4,16 @@ import '../modules/module_registry.dart';
 import '../modules/port_schema.dart';
 import 'logic_script.dart';
 
-enum LogicBlockType { condition, filter, select, validate, script }
+enum LogicBlockType {
+  condition,
+  filter,
+  select,
+  validate,
+  script,
+  junction,
+  headset,
+  eegReplay,
+}
 
 class LogicBlocks {
   static SystemModule module(LogicBlockType type) => SystemModule(
@@ -14,10 +23,7 @@ class LogicBlocks {
     description: 'Host-owned bounded data routing. No external code execution.',
     active: true,
     manifest: {
-      'ports': {
-        'inputs': ['input'],
-        'outputs': outputs(type),
-      },
+      'ports': {'inputs': inputs(type), 'outputs': outputs(type)},
     },
   );
   static String label(LogicBlockType type) => switch (type) {
@@ -26,11 +32,21 @@ class LogicBlocks {
     LogicBlockType.select => 'Select fields',
     LogicBlockType.validate => 'Validate',
     LogicBlockType.script => 'Script',
+    LogicBlockType.junction => 'Junction',
+    LogicBlockType.headset => 'Neurointerface',
+    LogicBlockType.eegReplay => 'EEG replay',
+  };
+  static List<String> inputs(LogicBlockType type) => switch (type) {
+    LogicBlockType.headset || LogicBlockType.eegReplay => [],
+    _ => ['input'],
   };
   static List<String> outputs(LogicBlockType type) => switch (type) {
+    LogicBlockType.headset => ['signal', 'level', 'movement'],
+    LogicBlockType.eegReplay => ['features'],
     LogicBlockType.condition => ['true', 'false'],
     LogicBlockType.validate => ['valid', 'invalid'],
     LogicBlockType.script => ['output', 'true', 'false', 'valid', 'invalid'],
+    LogicBlockType.junction => ['output'],
     _ => ['output'],
   };
   static Map<String, dynamic> defaults(LogicBlockType type) => switch (type) {
@@ -43,6 +59,9 @@ class LogicBlocks {
     LogicBlockType.script => {
       'script': 'if has(value, "score") and value.score >= 0.7 {\n  emit true select(value, "score", "channel");\n} else {\n  emit false value;\n}',
     },
+    LogicBlockType.junction ||
+    LogicBlockType.headset ||
+    LogicBlockType.eegReplay => {},
   };
   static List<LogicEmission> run(
     LogicBlockType type,
@@ -51,6 +70,11 @@ class LogicBlocks {
   ) {
     final config = {...defaults(type), ...settings};
     switch (type) {
+      case LogicBlockType.headset:
+      case LogicBlockType.eegReplay:
+        return const [];
+      case LogicBlockType.junction:
+        return [LogicEmission('output', value)];
       case LogicBlockType.condition:
       case LogicBlockType.filter:
         final matches = LogicScript.condition(

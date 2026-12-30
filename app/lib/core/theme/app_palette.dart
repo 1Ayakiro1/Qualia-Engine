@@ -29,7 +29,7 @@ class AppPalette {
     panel: Color(0xFF181818),
     hover: Color(0xFF242424),
     text: Color(0xFFBDBDBD),
-    mutedText: Color(0xFF858585),
+    mutedText: Color(0xFF969696),
   );
 
   /// White appearance mirrored from [dark]: same roles, inverted ramp.
@@ -41,7 +41,7 @@ class AppPalette {
     panel: Color(0xFFFFFFFF),
     hover: Color(0xFFECECEE),
     text: Color(0xFF303034),
-    mutedText: Color(0xFF7B7B82),
+    mutedText: Color(0xFF66666D),
   );
 
   /// Which appearance this palette renders.
@@ -49,6 +49,12 @@ class AppPalette {
 
   /// Base canvas behind every pane (window background, tab strips).
   final Color background;
+
+  /// Recessed search surface, slightly darker than the surrounding chrome.
+  Color get searchField => Color.alphaBlend(
+    Colors.black.withValues(alpha: isDark ? .18 : .04),
+    background,
+  );
 
   /// Raised surface: cards, menus, tooltips, inspectors.
   final Color panel;

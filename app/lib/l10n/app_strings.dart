@@ -9,6 +9,9 @@ extension AppStrings on BuildContext {
     'select' => l10n.logicSelectFields,
     'validate' => l10n.logicValidate,
     'script' => l10n.logicScript,
+    'junction' => 'Junction',
+    'headset' => l10n.headset,
+    'eegReplay' => l10n.eegReplay,
     _ => l10n.logicBlocks,
   };
   AppLocalizations get l10n =>
@@ -64,6 +67,7 @@ extension AppStrings on BuildContext {
   /// Explicit adapter for the shell's stable host-label registries only.
   /// Do not use for author metadata, paths, IDs or external error messages.
   String hostLabel(String key) => switch (key) {
+    'Performance' => l10n.renderPerformance,
     'Workspace' => l10n.workspace,
     'Последние сессии' => l10n.recentSessions,
     'waves' => l10n.shapeWaves,
@@ -131,6 +135,8 @@ extension AppStrings on BuildContext {
     "Обзор" => l10n.textDashboard36,
     "Состояние системы" => l10n.textSystemStatus37,
     "Устройства" => l10n.textDevices38,
+    'Калибровка' => l10n.calibration,
+    'Нейроинтерфейс' => l10n.headset,
     "HAL, подключение плат" => l10n.textHALBoardConnections39,
     "Сессия" => l10n.textSession40,
     "Запись и live-метрики" => l10n.textRecordingAndLiveMetrics41,
@@ -151,6 +157,7 @@ extension AppStrings on BuildContext {
     "Bug report" => l10n.textBugReport56,
     "Сообщить о проблеме" => l10n.textReportAProblem57,
     "Настройки" => l10n.textSettings58,
+    'Privacy' => l10n.privacyDataTitle,
     "Режимы, сборка, лицензии" => l10n.textModesBuildLicenses59,
     "File" => l10n.textFile60,
     "Edit" => l10n.textEdit61,

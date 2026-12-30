@@ -1,3 +1,6 @@
+import '../../core/theme/desktop_metrics.dart';
+import '../../core/theme/app_icons.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,7 +24,7 @@ class _LogicBlockExplorerState extends ConsumerState<LogicBlockExplorer> {
     final graph = ref.watch(workspaceProvider);
     final controller = ref.read(workspaceProvider.notifier);
     return ExplorerDisclosureSection(
-      title: context.l10n.logicBlocks,
+      title: context.l10n.logicBlocks.toUpperCase(),
       expanded: _expanded,
       onToggle: () => setState(() => _expanded = !_expanded),
       children: [
@@ -31,17 +34,19 @@ class _LogicBlockExplorerState extends ConsumerState<LogicBlockExplorer> {
             onChanged: (text) => setState(() => _query = text),
             decoration: InputDecoration(
               hintText: context.l10n.logicBlocks,
-              prefixIcon: const Icon(Icons.search, size: 17),
+              prefixIcon: const Icon(AppIcons.search, size: 17),
             ),
           ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: TextButton.icon(
+            style: TextButton.styleFrom(
+              backgroundColor: context.palette.hover,
+              foregroundColor: context.palette.text,
+            ),
             icon: Icon(
-              graph.showLogicBlocks
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
+              graph.showLogicBlocks ? AppIcons.eye : AppIcons.eyeOff,
               size: 16,
             ),
             onPressed: () =>
@@ -64,7 +69,7 @@ class _LogicBlockExplorerState extends ConsumerState<LogicBlockExplorer> {
                 data: type,
                 feedback: Material(
                   color: context.palette.panel,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: DesktopMetrics.controlRadius,
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Text(context.logicBlockLabel(type.name)),
@@ -78,7 +83,7 @@ class _LogicBlockExplorerState extends ConsumerState<LogicBlockExplorer> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.account_tree_outlined,
+                          AppIcons.workflow,
                           size: 16,
                           color: context.palette.mutedText,
                         ),
@@ -86,7 +91,9 @@ class _LogicBlockExplorerState extends ConsumerState<LogicBlockExplorer> {
                         Expanded(
                           child: Text(
                             context.logicBlockLabel(type.name),
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(
+                              fontSize: DesktopMetrics.secondary,
+                            ),
                           ),
                         ),
                       ],

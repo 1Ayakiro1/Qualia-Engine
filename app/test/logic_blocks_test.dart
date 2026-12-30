@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:bci_engine/core/theme/app_icons.dart';
+
 import 'package:bci_engine/app.dart';
 import 'package:bci_engine/core/logic/logic_blocks.dart';
 import 'package:bci_engine/core/logic/logic_script.dart';
@@ -206,7 +208,9 @@ if has(value, "score") and value.score >= 0.7 {
     'routing includes logic, skips disabled blocks and bounds cyclic fan-out',
     () {
       final results = <String, dynamic>{};
+      final transfers = <WorkspaceTransfer>[];
       final runtime = ModuleRuntime(
+        onTransfer: transfers.add,
         onUpdate: (id, status, values) => results[id] = values['lastOutput'],
       );
       addTearDown(runtime.dispose);
@@ -242,11 +246,21 @@ if has(value, "score") and value.score >= 0.7 {
       runtime.routeOutput('source', 'output', {'score': 0.8, 'secret': 1}, 32);
       expect(results['select'], {'score': 0.8});
       expect(results.containsKey('false'), isFalse);
+      expect(transfers, [
+        (project: 'graph', link: links[0], depth: 0),
+        (project: 'graph', link: links[1], depth: 1),
+      ]);
+      transfers.clear();
       nodes[1].settings['enabled'] = false;
       results.clear();
       runtime.routeOutput('source', 'output', {'score': 0.8}, 32);
       expect(results, isEmpty);
+      expect(transfers, isEmpty);
       nodes[1].settings['enabled'] = true;
+      nodes[1].inputTypes['input'] = WorkspacePortType.number;
+      runtime.routeOutput('source', 'output', {'score': 0.8}, 32);
+      expect(transfers, isEmpty);
+      nodes[1].inputTypes.clear();
       runtime.sync('graph', nodes, [
         ...links,
         const WorkspaceLink(
@@ -331,7 +345,7 @@ if has(value, "score") and value.score >= 0.7 {
         const Offset(4820, 4820),
       );
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.account_tree_outlined), findsWidgets);
+      expect(find.byIcon(AppIcons.workflow), findsWidgets);
       expect(find.byKey(ValueKey('workspace node ${node.id}')), findsOneWidget);
       controller.setBlockVisibility(logic: false);
       await tester.pumpAndSettle();
@@ -348,12 +362,13 @@ if has(value, "score") and value.score >= 0.7 {
             .first,
       );
       await tester.pumpAndSettle();
-      final field = find.byKey(const ValueKey('logic editor script'));
+      // The scene pane also exposes these controls; edit the opened view here.
+      final field = find.byKey(const ValueKey('logic editor script')).first;
       expect(field, findsOneWidget);
       await tester.enterText(field, 'emit output select(value, "score");');
       await tester.pumpAndSettle();
       expect(node.settings['script'], 'emit output select(value, "score");');
-      final button = find.text('Test without sending to graph');
+      final button = find.text('Test without sending to graph').first;
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();

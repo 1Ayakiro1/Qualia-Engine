@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Qualia Engine · Инвертированный спектр</title>
+  <path id="half" d="M44 314C44 164 134 61 273 61C357 61 414 104 433 162C298 84 269 269 173 269C133 269 115 246 127 216Q74 253 44 314Z"/>
+  <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#half" transform="rotate(180 256 256)"/>
+</svg>
