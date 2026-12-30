@@ -81,6 +81,18 @@ class ValidateQworkTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertTrue(result["ok"])
 
+    def test_replay_is_a_source_with_one_features_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            manifest, project = package()
+            graph = project['project']
+            graph['nodes'].append({'id': 'eeg', 'kind': 'logic', 'logicType': 'eegReplay'})
+            for source, output, target, ok in [('eeg', 'features', 'node-a', True),
+                                               ('eeg', 'output', 'node-a', False),
+                                               ('node-a', 'output', 'eeg', False)]:
+                graph['links'] = [dict(source=source, output=output, target=target, input='input')]
+                _, result = self.run_validator(self.write_archive(Path(directory), manifest, project))
+                self.assertEqual(result['ok'], ok, result)
+
     def test_missing_port_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             manifest, project = package()

@@ -22,8 +22,7 @@ const module = SystemModule(
 
 Future<ProviderContainer> container() async {
   final value = ProviderContainer();
-  value.read(workspaceProvider);
-  await Future<void>.delayed(Duration.zero);
+  await value.read(workspaceProvider.notifier).ready;
   return value;
 }
 
@@ -256,7 +255,10 @@ void main() {
       expect(asyncRestored.project.toJson(), restored.project.toJson());
       expect(asyncRestored.hiddenNodeIds, restored.hiddenNodeIds);
       expect(asyncRestored.hiddenModuleIds, restored.hiddenModuleIds);
-      expect(asyncRestored.moduleActiveOverrides, restored.moduleActiveOverrides);
+      expect(
+        asyncRestored.moduleActiveOverrides,
+        restored.moduleActiveOverrides,
+      );
       expect(asyncRestored.removedModuleIds, restored.removedModuleIds);
       expect(asyncRestored.showLogicBlocks, restored.showLogicBlocks);
       expect(asyncRestored.showModuleBlocks, restored.showModuleBlocks);
@@ -306,6 +308,35 @@ void main() {
       expect(state.hiddenNodeIds, {state.nodes.single.id});
       expect(state.moduleActiveOverrides, {'test': false});
       expect(state.showModuleBlocks, isFalse);
+    },
+  );
+
+  test(
+    'saving the example preserves a different project’s portable folder',
+    () async {
+      final root = await Directory.systemTemp.createTemp('qualia-example-');
+      addTearDown(() => root.delete(recursive: true));
+      final folder = Directory('${root.path}/Original.qualia-workspace');
+      final scope = await container();
+      final controller = scope.read(workspaceProvider.notifier);
+      final original = controller.addNode(module, const Offset(18, 24));
+      await controller.saveWorkspaceDirectory(folder.path);
+      controller.openVisualWork('Demo');
+      expect(controller.workspaceDirectoryPath, isNull);
+      await controller.saveProgress();
+      scope.dispose();
+      final saved = await WorkspaceArchive.decodeDirectory(folder);
+      expect(saved.nodes.single.id, original.id);
+      final restored = await container();
+      addTearDown(restored.dispose);
+      expect(
+        restored.read(workspaceProvider).activeProject.name,
+        'Visual work',
+      );
+      final reopened = restored.read(workspaceProvider.notifier);
+      reopened.switchProject(saved.id);
+      expect(reopened.workspaceDirectoryPath, folder.path);
+      expect(restored.read(workspaceProvider).nodes.single.id, original.id);
     },
   );
 

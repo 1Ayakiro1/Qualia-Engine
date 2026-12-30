@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 
 import 'dart:convert';
@@ -10,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/workspace/workspace_archive.dart';
+import '../../core/workspace/visual_work.dart';
 import '../../core/workspace/workspace_project.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/workspace/workspace_repository.dart';
@@ -247,7 +249,7 @@ class _WorkspaceManagerState extends ConsumerState<_WorkspaceManager> {
       acceptedTypeGroups: [
         const XTypeGroup(
           label: 'Qualia Workspace',
-           extensions: ['qwork', 'qualia-workspace', 'zip', 'json'],
+          extensions: ['qwork', 'qualia-workspace', 'zip', 'json'],
         ),
       ],
     );
@@ -258,7 +260,7 @@ class _WorkspaceManagerState extends ConsumerState<_WorkspaceManager> {
     final bytes = await file.readAsBytes();
     WorkspaceArchiveContents contents;
     if (WorkspaceArchive.looksLikeArchive(bytes)) {
-       contents = await WorkspaceArchive.decodeAsync(bytes);
+      contents = await WorkspaceArchive.decodeAsync(bytes);
     } else {
       // Keep old JSON packages importable for existing users.
       contents = WorkspaceArchiveContents(
@@ -286,12 +288,12 @@ class _WorkspaceManagerState extends ConsumerState<_WorkspaceManager> {
     );
     if (!confirmed || !mounted) return;
     final location = await getSaveLocation(
-       suggestedName:
-           '${project.name.replaceAll(RegExp(r'[^a-zA-Z0-9_а-яА-Я-]'), '_')}.qwork',
+      suggestedName:
+          '${project.name.replaceAll(RegExp(r'[^a-zA-Z0-9_а-яА-Я-]'), '_')}.qwork',
     );
     if (location == null) return;
     final current = ref.read(workspaceProvider);
-     final bytes = await WorkspaceArchive.encodeAsync(
+    final bytes = await WorkspaceArchive.encodeAsync(
       project,
       hiddenNodeIds: current.hiddenNodeIds,
       hiddenModuleIds: current.hiddenModuleIds,
@@ -374,164 +376,197 @@ class _WorkspaceManagerState extends ConsumerState<_WorkspaceManager> {
     return AlertDialog(
       title: Text(context.l10n.workspaceManager),
       content: SizedBox(
-        width: 720,
-        height: 460,
+        width: 620,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: DesktopMetrics.gap,
+              runSpacing: DesktopMetrics.gap,
               children: [
-                DesktopIconButton(
-                  icon: AppIcons.add,
-                  tooltip: context.l10n.workspaceCreate,
-                  label: context.l10n.workspaceCreate,
+                FilledButton.icon(
+                  icon: const Icon(AppIcons.add),
+                  label: Text(context.l10n.workspaceCreate),
                   onPressed: _busy ? null : () => editWorkspace(context, ref),
-                  size: 34,
                 ),
-                DesktopIconButton(
-                  icon: AppIcons.fileOpen,
-                  tooltip: context.l10n.workspaceImport,
-                  label: context.l10n.workspaceImport,
+                TextButton.icon(
+                  icon: const Icon(AppIcons.fileOpen),
+                  label: Text(context.l10n.workspaceImportFile),
                   onPressed: _busy ? null : _import,
-                  size: 34,
                 ),
-                DesktopIconButton(
-                  icon: AppIcons.folderOpen,
-                  tooltip: context.l10n.workspaceImport,
-                  label: context.l10n.workspaceImport,
+                TextButton.icon(
+                  icon: const Icon(AppIcons.folderOpen),
+                  label: Text(context.l10n.workspaceImportFolder),
                   onPressed: _busy ? null : _importDirectory,
-                  size: 34,
                 ),
+                if (state.offersVisualWork)
+                  TextButton.icon(
+                    icon: const Icon(AppIcons.waveform),
+                    label: const Text(VisualWork.name),
+                    onPressed: _busy
+                        ? null
+                        : () {
+                            ref
+                                .read(workspaceProvider.notifier)
+                                .openVisualWork(
+                                  context.l10n.visualWorkDescription,
+                                );
+                            Navigator.pop(context);
+                          },
+                  ),
               ],
             ),
-            const SizedBox(height: 16),
-            if (_busy) const LinearProgressIndicator(),
-            Expanded(
+            const SizedBox(height: DesktopMetrics.section),
+            if (_busy)
+              const LinearProgressIndicator()
+            else
+              const Divider(height: 1),
+            const SizedBox(height: DesktopMetrics.gap),
+            Flexible(
               child: ListView(
-                children: [
-                  for (final project in state.projects)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: DesktopPane(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      project.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    if (project.description.isNotEmpty)
-                                      Text(
-                                        project.description,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    Text(
-                                      context.l10n.workspaceGraphSummary(
-                                        project.nodes.length,
-                                        project.links.length,
-                                      ),
-                                      style: TextStyle(
-                                        color: context.palette.mutedText,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
+                shrinkWrap: true,
+                children: state.projects.map((project) {
+                  final current = state.activeProjectId == project.id;
+                  return DesktopHoverTile(
+                    key: ValueKey(project.id),
+                    selected: current,
+                    keyboardFocusable: !current && !_busy,
+                    label: '${context.l10n.textOpen309}: ${project.name}',
+                    onTap: current || _busy
+                        ? null
+                        : () {
+                            ref
+                                .read(workspaceProvider.notifier)
+                                .switchProject(project.id);
+                            Navigator.pop(context);
+                          },
+                    child: Padding(
+                      padding: const EdgeInsets.all(DesktopMetrics.inset),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  project.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: DesktopMetrics.body,
+                                  ),
                                 ),
-                              ),
-                              DesktopIconButton(
-                                icon: state.activeProjectId == project.id
-                                    ? AppIcons.check
-                                    : AppIcons.folderOpen,
-                                tooltip: context.l10n.textOpen309,
-                                onPressed: _busy
-                                    ? null
-                                    : () {
-                                        ref
-                                            .read(workspaceProvider.notifier)
-                                            .switchProject(project.id);
-                                        Navigator.pop(context);
-                                      },
-                                size: 34,
-                              ),
-                              DesktopMenuButton<String>(
-                                tooltip: context.l10n.workspaceProjectActions,
-                                entries: [
-                                  DesktopMenuEntry(
-                                    value: 'edit',
-                                    label: context.l10n.workspaceEdit,
-                                    enabled: !_busy,
+                                const SizedBox(height: DesktopMetrics.tight),
+                                if (project.description.isNotEmpty)
+                                  Text(
+                                    project.description,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  DesktopMenuEntry(
-                                    value: 'export',
-                                    label: context.l10n.workspaceExport,
-                                    enabled: !_busy,
+                                Text(
+                                  context.l10n.workspaceGraphSummary(
+                                    project.nodes.length,
+                                    project.links.length,
                                   ),
-                                  DesktopMenuEntry(
-                                    value: 'export_directory',
-                                    label:
-                                        '${context.l10n.workspaceExport} (folder)',
-                                    enabled: !_busy,
+                                  style: TextStyle(
+                                    color: context.palette.mutedText,
+                                    fontSize: DesktopMetrics.secondary,
                                   ),
-                                  DesktopMenuEntry(
-                                    value: 'publish',
-                                    label: context.l10n.workspaceSubmit,
-                                    enabled: !_busy,
-                                  ),
-                                  DesktopMenuEntry(
-                                    value: 'delete',
-                                    label: context.l10n.workspaceDelete,
-                                    dividerBefore: true,
-                                    enabled: !_busy,
-                                  ),
-                                ],
-                                onSelected: (action) async {
-                                  if (action == 'edit') {
-                                    await editWorkspace(
-                                      context,
-                                      ref,
-                                      project: project,
-                                    );
-                                  } else if (action == 'export') {
-                                    await _export(project);
-                                  } else if (action == 'export_directory') {
-                                    await _exportDirectory(project);
-                                  } else if (action == 'publish') {
-                                    await _submit(project);
-                                  } else if (action == 'delete' &&
-                                      await _confirm(
-                                        context.l10n.workspaceDelete,
-                                        context.l10n.workspaceDeleteConfirm(
-                                          project.name,
-                                        ),
-                                      )) {
-                                    if (!mounted) return;
-                                    ref
-                                        .read(workspaceProvider.notifier)
-                                        .deleteProject(project.id);
-                                  }
-                                },
-                                child: const Padding(
-                                  padding: EdgeInsets.all(8),
-                                  child: Icon(AppIcons.more, size: 18),
                                 ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: DesktopMetrics.gap),
+                          if (current) ...[
+                            const Icon(
+                              AppIcons.check,
+                              size: DesktopMetrics.smallIcon,
+                            ),
+                            const SizedBox(width: DesktopMetrics.tight),
+                            Text(
+                              context.l10n.workspaceCurrent,
+                              style: const TextStyle(
+                                fontSize: DesktopMetrics.secondary,
+                              ),
+                            ),
+                          ] else
+                            Tooltip(
+                              message: context.l10n.textOpen309,
+                              child: Icon(
+                                AppIcons.folderOpen,
+                                color: context.palette.mutedText,
+                                size: DesktopMetrics.icon,
+                              ),
+                            ),
+                          const SizedBox(width: DesktopMetrics.gap),
+                          DesktopMenuButton<String>(
+                            tooltip: context.l10n.workspaceProjectActions,
+                            entries: [
+                              DesktopMenuEntry(
+                                value: 'edit',
+                                label: context.l10n.workspaceEdit,
+                                enabled: !_busy,
+                              ),
+                              DesktopMenuEntry(
+                                value: 'export',
+                                label: context.l10n.workspaceExport,
+                                enabled: !_busy,
+                              ),
+                              DesktopMenuEntry(
+                                value: 'export_directory',
+                                label: context.l10n.workspaceExportFolder,
+                                enabled: !_busy,
+                              ),
+                              DesktopMenuEntry(
+                                value: 'publish',
+                                label: context.l10n.workspaceSubmit,
+                                enabled: !_busy,
+                              ),
+                              DesktopMenuEntry(
+                                value: 'delete',
+                                label: context.l10n.workspaceDelete,
+                                dividerBefore: true,
+                                enabled: !_busy,
                               ),
                             ],
+                            onSelected: (action) async {
+                              if (action == 'edit') {
+                                await editWorkspace(
+                                  context,
+                                  ref,
+                                  project: project,
+                                );
+                              } else if (action == 'export') {
+                                await _export(project);
+                              } else if (action == 'export_directory') {
+                                await _exportDirectory(project);
+                              } else if (action == 'publish') {
+                                await _submit(project);
+                              } else if (action == 'delete' &&
+                                  await _confirm(
+                                    context.l10n.workspaceDelete,
+                                    context.l10n.workspaceDeleteConfirm(
+                                      project.name,
+                                    ),
+                                  )) {
+                                if (!mounted) return;
+                                ref
+                                    .read(workspaceProvider.notifier)
+                                    .deleteProject(project.id);
+                              }
+                            },
+                            child: const Padding(
+                              padding: EdgeInsets.all(DesktopMetrics.gap),
+                              child: Icon(AppIcons.more, size: 18),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                ],
+                  );
+                }).toList(),
               ),
             ),
           ],
@@ -592,7 +627,7 @@ class _WorkspaceEditorState extends State<_WorkspaceEditor> {
             ),
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           TextField(
             controller: _description,
             maxLength: 4000,
@@ -641,9 +676,9 @@ class _PublishWorkspaceDialogState extends State<_PublishWorkspaceDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(context.l10n.workspaceShareWarning),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           Text(context.l10n.workspaceReviewNotice),
-          const SizedBox(height: 16),
+          const SizedBox(height: DesktopMetrics.section),
           DesktopSelectField<String>(
             label: context.l10n.textLicense103,
             valueLabel: _license,

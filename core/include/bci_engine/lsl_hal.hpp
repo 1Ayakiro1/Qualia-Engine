@@ -36,9 +36,8 @@ class BCI_API LslInlet {
   bool opened() const { return inlet_ != nullptr; }
   const LslStreamInfo& info() const { return info_; }
 
-  /// Pulls a float32 chunk into [destination]. LSL timestamps are normalized
-  /// to the caller-selected clock in a future clock-sync layer; this v0.2
-  /// adapter records the LSL timestamp and marks the block clock unknown.
+  /// Nonblocking estimate in seconds. Pull always preserves remote timestamps.
+  bool clock_correction(double* offset, double* uncertainty);
   int pull(float* destination, int max_samples, double timeout_seconds,
            int* channels, double* timestamp_seconds);
 

@@ -4,6 +4,13 @@
 #include <initializer_list>
 
 int main() {
+  assert(qualia::monitor_period(16667, 144000) == 6944);
+  assert(qualia::monitor_period(16667, 120000) == 8333);
+  assert(qualia::monitor_period(16667, 0) == 0);
+  assert(qualia::monitor_period(16667, 60000) == 0);
+  assert(qualia::monitor_period(6944, 144000) == 0);
+  assert(qualia::next_frame(100500, 100000, 6944) == 106944);
+  assert(qualia::next_frame(500000, 100000, 6944) == 500000);
   const uint64_t now = 90000000000;
   for (const auto interval : {6944LL, 6061LL, 4167LL, 16667LL}) {
     const auto time = qualia::frame_time(now, 400000, 399000, 400000 + interval, interval);

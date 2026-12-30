@@ -8,6 +8,8 @@ import '../../core/logic/logic_blocks.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/workspace/workspace_model.dart';
 import '../../l10n/app_strings.dart';
+import '../devices/devices_screen.dart';
+import 'canvas/render/logic_output_strip.dart';
 
 /// Uses standard host fields; scripts are data interpreted by bounded host logic.
 class LogicBlockEditor extends StatefulWidget {
@@ -28,7 +30,9 @@ class _LogicBlockEditorState extends State<LogicBlockEditor> {
     LogicBlockType.select => 'fields',
     LogicBlockType.validate => 'schema',
     LogicBlockType.script => 'script',
-    LogicBlockType.junction => '',
+    LogicBlockType.junction ||
+    LogicBlockType.headset ||
+    LogicBlockType.eegReplay => '',
   };
   late final TextEditingController _controller = TextEditingController(
     text:
@@ -36,7 +40,12 @@ class _LogicBlockEditorState extends State<LogicBlockEditor> {
                 LogicBlocks.defaults(widget.node.logicType)[_field])
             .toString(),
   );
-  final _sample = TextEditingController(text: '{"score":0.8,"channel":"C3"}');
+  late final _sample = TextEditingController(
+    text: switch (widget.node.settings['sampleInput']) {
+      String sample when sample.length <= 8192 => sample,
+      _ => '{"score":0.8,"channel":"C3"}',
+    },
+  );
   String? _result;
   @override
   void didUpdateWidget(covariant LogicBlockEditor oldWidget) {
@@ -61,7 +70,22 @@ class _LogicBlockEditorState extends State<LogicBlockEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => _field.isEmpty
+  Widget build(BuildContext context) => widget.node.isHeadset
+      ? HeadsetNodeControl(widget.node)
+      : widget.node.isEegReplay
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LogicOutputStrip(widget.node),
+            const SizedBox(height: 12),
+            Text(context.l10n.eegReplayHelp),
+            const SizedBox(height: 12),
+            const Text(
+              'Shin et al. (2017) · 200 Hz · FCC3h / CCP3h · FCC4h / CCP4h',
+            ),
+          ],
+        )
+      : _field.isEmpty
       ? Text(
           'Pass-through junction. Connections are kept as separate graph edges.',
           style: TextStyle(color: context.palette.mutedText, height: 1.5),

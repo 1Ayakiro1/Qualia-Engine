@@ -149,22 +149,38 @@ AI API — **development binding**, не мост к живому Flutter runtim
 
 ## Версии и совместимость
 
-### LSL acquisition (external, dev.6)
+### Воспроизведение признаков ЭЭГ (dev.10)
 
-`apiLayers: ["external"]`: пользователь явно запускает discovery и выбирает
+`apiLayers: ["internal"]`. С версии `internal` 1.1.0 у встроенного источника
+`kind: logic`, `logicType: eegReplay` нет входов. Выход `features` раз в 500 мс
+передаёт объект `{"left":44.9,"right":55.1}`: доли мощности 8–12 Гц в процентах,
+в сумме 100. Данные берутся из фиксированного набора агрегатов внутри приложения.
+Запуск — локальной кнопкой экземпляра или при создании [Visual work](LOGIC_BLOCKS.md#visual-work).
+Загрузка документа не запускает таймер и не привязывает гарнитуру. Получателей
+задают только связи активного проекта. Если получатель — процесс, используется
+обычное сообщение `input` протокола 1. Индикатор на линии означает обработку
+логическим узлом либо постановку в очередь отправки, а не ответ получателя.
+
+### Гарнитура и приём LSL (dev.9)
+
+`apiLayers: ["external", "internal", "middle"]`: пользователь явно запускает discovery и выбирает
 LSL source ID. Адаптер движка владеет inlet на worker isolate; host/core C ABI
 переносит interleaved float32, Dart mailbox ограничен одним блоком с ack.
-Это не `middle` module service и не `internal` port transport: `.qmod` не получает
-доступ к inlet/устройству через payload. Process-v1 остаётся JSON.
-Частота и число каналов проверяются при открытии; remote LSL timestamp сохраняется
-в live block без обещания clock synchronization. Требуются отдельно установленная
+В `external` адаптер проверяет частоту и число каналов при открытии и сохраняет
+исходное время в live block. Раз в секунду worker запрашивает неблокирующую
+оценку сдвига и погрешности через опциональный `lsl_time_correction_ex`.
+Для LSL требуются отдельно установленная
 liblsl, непустой source ID, положительная равномерная частота и ≤256 каналов.
-Нет board driver, cross-workspace routing, clock sync или binary module plane.
+В `internal` встроенный узел `kind: logic`, `logicType: headset` не имеет входов.
+Привязка действует только для выбранного экземпляра, проекта и текущего подключения.
+Документ, копия узла и `.qmod` не предоставляют доступ к inlet. В `middle` данные
+идут обычным `input` через process-v1 JSON по явным links. См. [описание портов](HEADSET.md).
+Нет прямого board driver, cross-workspace routing или binary module plane.
 Native C ABI extension additive, ABI v3 сохранён; старое ядро без LSL symbols
 показывается как LSL unavailable. `api.describe`/`engine.context` читают descriptor.
 
 Уровни имеют отдельные contract versions; конкретный binding — свою версию.
-Сейчас уровни `internal/middle/external` описаны как `1.0.0`, AI development
+Сейчас `internal` имеет версию `1.1.0`, `middle` и `external` — `1.0.0`, AI development
 binding — **1.1.0** (additive `api.describe`, `apiLayers` в context/plan).
 Это не изменение process protocol: старые `.qmod` продолжают использовать `1`.
 Supabase versioning определяется migrations/provider API, не версией AI binding.

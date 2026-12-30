@@ -4,8 +4,8 @@
   "generatedBy": "scripts/generate_version_lock.py",
   "engine": {
     "name": "Qualia Engine",
-    "version": "0.5.2-dev.8",
-    "coreVersion": "0.5.2-dev.8",
+    "version": "0.5.2-dev.10",
+    "coreVersion": "0.5.2-dev.10",
     "coreAbi": 3,
     "apiVersion": "1.1.0"
   },
@@ -15,7 +15,7 @@
     "classification": "responsibility-not-transport-or-privilege",
     "layers": {
       "internal": {
-        "version": "1.0.0",
+        "version": "1.1.0",
         "scope": "module-to-module",
         "owner": "host-router",
         "address": [
@@ -33,8 +33,52 @@
           "declared-port-routing",
           "fan-out",
           "port-schemas",
-          "hop-and-delivery-budgets"
+          "hop-and-delivery-budgets",
+          "host-headset-source",
+          "host-eeg-replay"
         ],
+        "eegReplaySource": {
+          "logicType": "eegReplay",
+          "source": "bundled-8-12Hz-power-shares",
+          "inputs": [],
+          "outputs": {
+            "features": "object"
+          },
+          "features": {
+            "left": "percent",
+            "right": "percent"
+          },
+          "intervalMs": 500
+        },
+        "headsetSource": {
+          "logicType": "headset",
+          "authorization": "explicit-local-instance-and-connection",
+          "inputs": [],
+          "outputs": {
+            "signal": "object",
+            "level": "number",
+            "movement": "number"
+          },
+          "signal": {
+            "layout": "frame-major-interleaved",
+            "maxValues": 4096,
+            "fields": [
+              "samples",
+              "sampleRate",
+              "channels",
+              "frames",
+              "electrodes",
+              "sourceTimestamp",
+              "timestamp",
+              "clock"
+            ],
+            "optional": [
+              "uncertainty"
+            ]
+          },
+          "level": "packet-rms",
+          "movement": "calibrated-mu-score-0-to-1"
+        },
         "notImplemented": [
           "direct-instance-rpc",
           "cross-workspace-routing",
@@ -108,18 +152,18 @@
             "authorization": "auth-session-and-rls"
           },
           "lslAcquisition": {
-            "version": "0.1.0",
+            "version": "0.2.0",
             "direction": "inbound-user-selected",
             "transport": "liblsl-runtime-loaded",
             "owner": "host-acquisition-isolate",
             "signalLayout": "interleaved-float32",
-            "clock": "remote-lsl-unnormalized",
+            "clock": "remote-lsl-with-optional-local-correction-and-uncertainty",
             "limitations": [
               "source-id-required",
               "uniform-positive-sample-rate",
               "max-256-channels",
-              "no-qmod-routing",
-              "no-clock-sync"
+              "one-active-inlet",
+              "sync-requires-lsl-time-correction-ex"
             ]
           }
         },
@@ -173,6 +217,11 @@
         "version": "3.6.1",
         "source": "hosted",
         "sha256": "cb6a278ef2dbb298455e1a713bda08524a175630ec643a242c399c932a0a1f7d"
+      },
+      "clock": {
+        "version": "1.1.3",
+        "source": "hosted",
+        "sha256": "e51d50bca3217c9a9fa2b41a30e4a38971133f5f9ec7a3d57bae095007f1d28e"
       },
       "crypto": {
         "version": "3.0.7",

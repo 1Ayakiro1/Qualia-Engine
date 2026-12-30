@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../l10n/app_strings.dart';
 import '../../l10n/module_strings.dart';
 
@@ -98,7 +99,7 @@ class _PresetEditorState extends State<_PresetEditor> {
                     title: Text(module.displayName(context)),
                     subtitle: Text(
                       module.id,
-                      style: const TextStyle(fontSize: 10),
+                      style: const TextStyle(fontSize: DesktopMetrics.caption),
                     ),
                     value: _selected.contains(module.id),
                     onChanged: (value) => setState(() {
@@ -112,7 +113,7 @@ class _PresetEditorState extends State<_PresetEditor> {
                     padding: EdgeInsets.all(12),
                     child: Text(
                       context.l10n.textYouCanCreateAnEmptyPresetOr328,
-                      style: TextStyle(fontSize: 12),
+                      style: TextStyle(fontSize: DesktopMetrics.secondary),
                     ),
                   ),
               ],

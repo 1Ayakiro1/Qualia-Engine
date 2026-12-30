@@ -1,4 +1,5 @@
 import 'package:bci_engine/app.dart';
+import 'package:bci_engine/core/constants/app_info.dart';
 import 'package:bci_engine/core/theme/app_icons.dart';
 import 'package:bci_engine/core/logging/app_logger.dart';
 import 'package:flutter/gestures.dart';
@@ -101,7 +102,7 @@ void main() {
     expect(find.byTooltip('Workspace'), findsOneWidget);
   });
 
-  testWidgets('interface scale starts at 100% with a denser 120% visual base', (
+  testWidgets('shell and overlay use the displayed interface scale', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: BciApp()));
@@ -109,17 +110,34 @@ void main() {
 
     expect(find.text('100%'), findsWidgets);
 
+    void expectScale(double scale) {
+      for (final target in [
+        find.byKey(const ValueKey('shell titlebar')),
+        find.byType(Overlay).first,
+      ]) {
+        final box = tester.renderObject<RenderBox>(target);
+        expect(
+          box.getTransformTo(null).getMaxScaleOnAxis(),
+          closeTo(scale, .001),
+        );
+      }
+    }
+
+    expectScale(1);
+
     await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
     await tester.sendKeyEvent(LogicalKeyboardKey.equal);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
     await tester.pump();
     expect(find.text('110%'), findsOneWidget);
+    expectScale(1.1);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit0);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
     await tester.pump();
     expect(find.text('100%'), findsWidgets);
+    expectScale(1);
   });
 
   testWidgets('shell shortcuts survive terminal panel toggles', (
@@ -180,9 +198,71 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(find.text('90%'), findsOneWidget);
+    // The explorer can own keyboard focus when the pointer enters the canvas.
+    // Zoom still targets the board and leaves the field and caret alone.
+    await tester.enterText(
+      find.byKey(const ValueKey('scene collection search')),
+      'test',
+    );
+    await tester.pump();
+    final field = FocusManager.instance.primaryFocus;
+    final focal = tester.getCenter(viewer) + const Offset(67, 42);
+    final box = tester.renderObject<RenderBox>(viewer);
+    final world = transform.toScene(box.globalToLocal(focal));
+    await mouse.moveTo(focal);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+    await tester.pump();
+    expect(transform.value.getMaxScaleOnAxis(), closeTo(1, .001));
+    await tester.sendEventToBinding(
+      PointerScrollEvent(position: focal, scrollDelta: const Offset(0, -20)),
+    );
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(transform.value.getMaxScaleOnAxis(), greaterThan(1));
+    expect(
+      (transform.toScene(box.globalToLocal(focal)) - world).distance,
+      lessThan(.001),
+    );
+    expect(FocusManager.instance.primaryFocus, same(field));
+    expect(find.text('90%'), findsOneWidget);
     await mouse.removePointer();
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('search stays between menus and window controls at 150%', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(760, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(const ProviderScope(child: BciApp()));
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    for (var i = 0; i < 5; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+      await tester.pump();
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('global search field'));
+    final menu = find
+        .ancestor(
+          of: find.byKey(const ValueKey('Build menu button')),
+          matching: find.byType(SingleChildScrollView),
+        )
+        .first;
+    expect(tester.getRect(menu).right, lessThan(tester.getRect(search).left));
+    expect(
+      tester.getRect(search).right,
+      lessThan(tester.getRect(find.text('150%')).left),
+    );
+    expect(search.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('header menus remain available across interface scales', (
@@ -316,7 +396,7 @@ void main() {
     }
     await tester.tap(find.text('About Us'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Version 0.5.2-dev.7'), findsOneWidget);
+    expect(find.textContaining('Version ${AppInfo.version}'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
 
@@ -333,7 +413,7 @@ void main() {
     expect(find.text('Shortcuts'), findsOneWidget);
     await tester.tap(find.text('Shortcuts'));
     await tester.pumpAndSettle();
-    expect(find.text('Navigation'), findsWidgets);
+    expect(find.text('Keyboard shortcuts'), findsOneWidget);
     expect(find.text('WORKSPACE'), findsOneWidget);
     expect(find.text('INTERFACE'), findsOneWidget);
     expect(find.byKey(const ValueKey('edit navigation next')), findsOneWidget);
@@ -532,12 +612,13 @@ void main() {
       await tester.pumpAndSettle();
       final rail = find.byKey(const ValueKey<String>('activity rail surface'));
       final initialWidth = tester.getSize(rail).width;
+      final delta = initialWidth >= 72 ? -24.0 : 24.0;
       await tester.drag(
         find.byKey(const ValueKey<String>('rail resize handle')),
-        const Offset(24, 0),
+        Offset(delta, 0),
       );
       await tester.pumpAndSettle();
-      expect(tester.getSize(rail).width, greaterThan(initialWidth));
+      expect(tester.getSize(rail).width, closeTo(initialWidth + delta, .01));
     }
 
     addTearDown(() {
@@ -803,7 +884,7 @@ void main() {
     final createTab = find.byKey(
       const ValueKey<String>('create new tab button'),
     );
-    expect(tester.getSize(createTab), const Size(30, 30));
+    expect(tester.getSize(createTab), const Size.square(32));
     expect(find.byTooltip('Create new tab'), findsOneWidget);
     await tester.tap(find.byTooltip('Create new tab'));
     await tester.pumpAndSettle();
@@ -878,7 +959,7 @@ void main() {
     final closeRect = tester.getRect(closeButton);
 
     expect((menuRect.center.dy - barRect.center.dy).abs(), lessThan(0.5));
-    expect((barRect.right - closeRect.right).abs(), closeTo(3.6, 0.5));
+    expect((barRect.right - closeRect.right).abs(), closeTo(4, 0.5));
   });
 
   testWidgets('user actions land in the debug log with their source', (
@@ -928,7 +1009,7 @@ void main() {
 
       expect(find.byTooltip('Close tab'), findsNWidgets(2));
       final close = find.byTooltip('Close tab').first;
-      expect(tester.getSize(close), const Size(22, 22));
+      expect(tester.getSize(close), const Size.square(24));
       expect(find.byType(DesktopIconButton), findsWidgets);
     },
   );

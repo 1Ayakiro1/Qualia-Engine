@@ -208,7 +208,9 @@ if has(value, "score") and value.score >= 0.7 {
     'routing includes logic, skips disabled blocks and bounds cyclic fan-out',
     () {
       final results = <String, dynamic>{};
+      final transfers = <WorkspaceTransfer>[];
       final runtime = ModuleRuntime(
+        onTransfer: transfers.add,
         onUpdate: (id, status, values) => results[id] = values['lastOutput'],
       );
       addTearDown(runtime.dispose);
@@ -244,11 +246,21 @@ if has(value, "score") and value.score >= 0.7 {
       runtime.routeOutput('source', 'output', {'score': 0.8, 'secret': 1}, 32);
       expect(results['select'], {'score': 0.8});
       expect(results.containsKey('false'), isFalse);
+      expect(transfers, [
+        (project: 'graph', link: links[0], depth: 0),
+        (project: 'graph', link: links[1], depth: 1),
+      ]);
+      transfers.clear();
       nodes[1].settings['enabled'] = false;
       results.clear();
       runtime.routeOutput('source', 'output', {'score': 0.8}, 32);
       expect(results, isEmpty);
+      expect(transfers, isEmpty);
       nodes[1].settings['enabled'] = true;
+      nodes[1].inputTypes['input'] = WorkspacePortType.number;
+      runtime.routeOutput('source', 'output', {'score': 0.8}, 32);
+      expect(transfers, isEmpty);
+      nodes[1].inputTypes.clear();
       runtime.sync('graph', nodes, [
         ...links,
         const WorkspaceLink(

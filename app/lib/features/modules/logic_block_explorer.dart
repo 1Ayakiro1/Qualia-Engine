@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 
 import 'package:flutter/material.dart';
@@ -43,8 +44,6 @@ class _LogicBlockExplorerState extends ConsumerState<LogicBlockExplorer> {
             style: TextButton.styleFrom(
               backgroundColor: context.palette.hover,
               foregroundColor: context.palette.text,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              textStyle: const TextStyle(fontSize: 12),
             ),
             icon: Icon(
               graph.showLogicBlocks ? AppIcons.eye : AppIcons.eyeOff,
@@ -70,7 +69,7 @@ class _LogicBlockExplorerState extends ConsumerState<LogicBlockExplorer> {
                 data: type,
                 feedback: Material(
                   color: context.palette.panel,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: DesktopMetrics.controlRadius,
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Text(context.logicBlockLabel(type.name)),
@@ -92,7 +91,9 @@ class _LogicBlockExplorerState extends ConsumerState<LogicBlockExplorer> {
                         Expanded(
                           child: Text(
                             context.logicBlockLabel(type.name),
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(
+                              fontSize: DesktopMetrics.secondary,
+                            ),
                           ),
                         ),
                       ],

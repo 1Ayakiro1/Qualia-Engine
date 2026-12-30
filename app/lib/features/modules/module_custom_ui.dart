@@ -1,11 +1,11 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
-
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../common/widgets.dart';
+import '../common/signal_trace_painter.dart';
 
 /// Host-rendered custom module surface. It is intentionally declarative:
 /// module code supplies a layout description, while the host retains the
@@ -83,7 +83,7 @@ class _CustomNode extends StatelessWidget {
         _value(node['value'] ?? node['text']),
         style: TextStyle(
           color: _color(context, node['tone']),
-          fontSize: (node['size'] as num?)?.toDouble() ?? 14,
+          fontSize: (node['size'] as num?)?.toDouble() ?? DesktopMetrics.body,
           fontWeight: _weight(node['weight']),
           height: 1.35,
         ),
@@ -101,7 +101,7 @@ class _CustomNode extends StatelessWidget {
         onPressed: node['id'] is String
             ? () => onChanged(node['id'], true)
             : null,
-        size: 36,
+        size: DesktopMetrics.control,
       ),
       'input' => _CustomInput(
         id: node['id'] as String? ?? '',
@@ -250,47 +250,8 @@ class _ModuleChart extends StatelessWidget {
       const SizedBox(height: 8),
       SizedBox(
         height: 120,
-        child: CustomPaint(painter: _ChartPainter(values, color)),
+        child: CustomPaint(painter: SignalTracePainter(values, color)),
       ),
     ],
   );
-}
-
-class _ChartPainter extends CustomPainter {
-  _ChartPainter(this.values, this.color);
-  final List<double> values;
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final background = Paint()..color = color.withValues(alpha: .06);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(10)),
-      background,
-    );
-    if (values.length < 2) return;
-    final min = values.reduce(math.min), max = values.reduce(math.max);
-    final range = max - min == 0 ? 1 : max - min;
-    final path = Path();
-    for (var i = 0; i < values.length; i++) {
-      final x = i / (values.length - 1) * size.width;
-      final y =
-          size.height - ((values[i] - min) / range * (size.height - 12) + 6);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..strokeWidth = 2
-        ..style = PaintingStyle.stroke,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _ChartPainter old) =>
-      old.values != values || old.color != color;
 }

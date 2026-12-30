@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 import '../common/desktop_menu.dart';
@@ -227,18 +228,18 @@ class _PreferencesSidebar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 14, 10, 28),
         children: [
           _SidebarBackButton(onPressed: onBack),
-          const SizedBox(height: 16),
+          const SizedBox(height: DesktopMetrics.section),
           Container(
-            height: 36,
+            height: DesktopMetrics.control,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: context.palette.panel,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: DesktopMetrics.controlRadius,
             ),
             child: Row(
               children: [
                 const Icon(AppIcons.search, size: 18),
-                const SizedBox(width: 8),
+                const SizedBox(width: DesktopMetrics.gap),
                 Expanded(
                   child: TextField(
                     decoration: InputDecoration.collapsed(
@@ -256,7 +257,7 @@ class _PreferencesSidebar extends StatelessWidget {
             selected: selected,
             onSelected: onSelected,
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: DesktopMetrics.section),
           Text(
             context.l10n.textArchived369,
             style: TextStyle(color: context.palette.mutedText),
@@ -367,15 +368,18 @@ class _PreferencesContent extends ConsumerWidget {
           ref.watch(localeProvider)?.languageCode ??
           Localizations.localeOf(context).languageCode;
       return ListView(
-        padding: const EdgeInsets.all(32),
+        padding: DesktopMetrics.pagePadding,
         children: [
-          Text(context.l10n.textLanguage382, style: TextStyle(fontSize: 30)),
-          const SizedBox(height: 16),
+          Text(
+            context.l10n.textLanguage382,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: DesktopMetrics.section),
           Text(context.l10n.chooseLanguage),
-          const SizedBox(height: 24),
+          const SizedBox(height: DesktopMetrics.page),
           DesktopPane(
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(DesktopMetrics.inset),
               child: Column(
                 children: [
                   for (final item in [
@@ -387,11 +391,11 @@ class _PreferencesContent extends ConsumerWidget {
                       onTap: () =>
                           ref.read(localeProvider.notifier).select(item.$1),
                       child: Padding(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(DesktopMetrics.inset),
                         child: Row(
                           children: [
                             const Icon(AppIcons.globe, size: 18),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: DesktopMetrics.inset),
                             Expanded(child: Text(item.$2)),
                             if (language == item.$1)
                               const Icon(AppIcons.check, size: 18),
@@ -408,7 +412,7 @@ class _PreferencesContent extends ConsumerWidget {
     }
     if (selectedItem == 'Navigation') {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(48, 42, 48, 38),
+        padding: DesktopMetrics.pagePadding,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1000),
           child: KeyboardShortcutsPanel(key: ValueKey(selectedItem)),
@@ -417,18 +421,21 @@ class _PreferencesContent extends ConsumerWidget {
     }
     if (selectedItem == 'Privacy') {
       return ListView(
-        padding: const EdgeInsets.fromLTRB(48, 42, 48, 80),
+        padding: DesktopMetrics.pagePadding,
         children: [
           Text(
             context.l10n.privacyDataTitle,
-            style: const TextStyle(fontSize: 30),
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           Text(
             context.l10n.privacyDataDescription,
-            style: TextStyle(color: context.palette.mutedText, fontSize: 14),
+            style: TextStyle(
+              color: context.palette.mutedText,
+              fontSize: DesktopMetrics.body,
+            ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: DesktopMetrics.page),
           _SettingsCard(
             children: [
               _PreferenceRow(
@@ -460,12 +467,12 @@ class _PreferencesContent extends ConsumerWidget {
           const SizedBox(height: 20),
           DesktopPane(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(DesktopMetrics.section),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(AppIcons.info, color: context.palette.mutedText),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: DesktopMetrics.inset),
                   Expanded(
                     child: Text(
                       context.l10n.privacyOutboundLog,
@@ -483,18 +490,21 @@ class _PreferencesContent extends ConsumerWidget {
       final render = ref.watch(renderPreferencesProvider);
       final controller = ref.read(renderPreferencesProvider.notifier);
       return ListView(
-        padding: const EdgeInsets.fromLTRB(48, 42, 48, 80),
+        padding: DesktopMetrics.pagePadding,
         children: [
           Text(
             context.hostLabel('Performance'),
-            style: const TextStyle(fontSize: 30),
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           Text(
             context.l10n.renderDescription,
-            style: TextStyle(color: context.palette.mutedText, fontSize: 14),
+            style: TextStyle(
+              color: context.palette.mutedText,
+              fontSize: DesktopMetrics.body,
+            ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: DesktopMetrics.page),
           _SettingsCard(
             children: [
               if (Platform.isLinux)
@@ -547,14 +557,14 @@ class _PreferencesContent extends ConsumerWidget {
       return Center(
         child: Text(
           '${context.hostLabel(selectedItem)} 1',
-          style: TextStyle(fontSize: 30, color: context.palette.text),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
       );
     }
     return ScrollConfiguration(
       behavior: const _NoGlow(),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(48, 42, 48, 80),
+        padding: DesktopMetrics.pagePadding,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1000),
@@ -563,14 +573,14 @@ class _PreferencesContent extends ConsumerWidget {
               children: [
                 Text(
                   context.l10n.textGeneral68,
-                  style: TextStyle(fontSize: 30, fontWeight: FontWeight.w400),
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 54),
+                const SizedBox(height: DesktopMetrics.page),
                 Text(
                   context.l10n.textPermissions371,
-                  style: TextStyle(fontSize: 18),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: DesktopMetrics.section),
                 _SettingsCard(
                   children: [
                     _PreferenceRow(
@@ -597,12 +607,12 @@ class _PreferencesContent extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 66),
+                const SizedBox(height: DesktopMetrics.page),
                 Text(
                   context.l10n.textGeneral68,
-                  style: TextStyle(fontSize: 18),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: DesktopMetrics.section),
                 _SettingsCard(
                   children: [
                     _PreferenceRow(
@@ -638,16 +648,14 @@ class _PreferencesContent extends ConsumerWidget {
                             label: context.l10n.englishLanguage,
                           ),
                         ],
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Text(
-                            (ref.watch(localeProvider)?.languageCode ??
-                                        Localizations.localeOf(context)
-                                            .languageCode) ==
-                                    'ru'
-                                ? context.l10n.russianLanguage
-                                : context.l10n.englishLanguage,
-                          ),
+                        child: _DropButton(
+                          label:
+                              (ref.watch(localeProvider)?.languageCode ??
+                                      Localizations.localeOf(context)
+                                          .languageCode) ==
+                                  'ru'
+                              ? context.l10n.russianLanguage
+                              : context.l10n.englishLanguage,
                         ),
                       ),
                     ),
@@ -687,7 +695,7 @@ class _PreferencesContent extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 48),
+                const SizedBox(height: DesktopMetrics.page),
                 Text(
                   context.l10n.textArg0LocalOfflineFirstMode392(
                     (AppInfo.appName).toString(),
@@ -738,7 +746,7 @@ class _PreferenceNavButtonState extends State<_PreferenceNavButton> {
         child: AnimatedContainer(
           duration: AppTheme.hoverDuration,
           curve: AppTheme.hoverCurve,
-          height: 39,
+          height: DesktopMetrics.control,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: widget.selected
@@ -746,7 +754,7 @@ class _PreferenceNavButtonState extends State<_PreferenceNavButton> {
                 : _hovered
                 ? context.palette.hover.withAlpha(130)
                 : context.palette.hover.withAlpha(0),
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: DesktopMetrics.controlRadius,
           ),
           child: Row(
             children: [
@@ -755,12 +763,12 @@ class _PreferenceNavButtonState extends State<_PreferenceNavButton> {
                 size: 18,
                 color: context.palette.text,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: DesktopMetrics.inset),
               Expanded(
                 child: Text(
                   context.hostLabel(widget.label),
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: DesktopMetrics.body),
                 ),
               ),
               if (widget.trailing != null) widget.trailing!,
@@ -780,7 +788,7 @@ class _SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       color: context.palette.panel,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: DesktopMetrics.panelRadius,
     ),
     child: Column(children: children),
   );
@@ -806,33 +814,39 @@ class _PreferenceRow extends StatelessWidget {
       final details = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 15)),
-          const SizedBox(height: 4),
+          Text(title, style: DesktopMetrics.actionLabel),
+          const SizedBox(height: DesktopMetrics.tight),
           Text(
             description,
-            style: TextStyle(color: context.palette.mutedText, fontSize: 13),
+            style: TextStyle(
+              color: context.palette.mutedText,
+              fontSize: DesktopMetrics.secondary,
+            ),
           ),
           if (extra != null) ...[const SizedBox(height: 3), extra!],
         ],
       );
       return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        padding: const EdgeInsets.all(DesktopMetrics.section),
         child: narrow
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [details, const SizedBox(height: 12), control],
+                children: [
+                  details,
+                  const SizedBox(height: DesktopMetrics.inset),
+                  control,
+                ],
               )
             : Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(child: details),
-                  const SizedBox(width: 16),
-                  Flexible(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      widthFactor: 1,
-                      child: control,
+                  const SizedBox(width: DesktopMetrics.section),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * .44,
                     ),
+                    child: control,
                   ),
                 ],
               ),
@@ -846,10 +860,14 @@ class _DropButton extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: () {},
-    icon: const Icon(AppIcons.caretsUpDown, size: 17),
-    label: Text(label),
+  Widget build(BuildContext context) => ExcludeFocus(
+    child: IgnorePointer(
+      child: OutlinedButton.icon(
+        onPressed: () {},
+        icon: const Icon(AppIcons.caretsUpDown, size: DesktopMetrics.icon),
+        label: Text(label),
+      ),
+    ),
   );
 }
 
@@ -888,7 +906,7 @@ class _ActionButton extends StatelessWidget {
     builder: (context, constraints) {
       final narrow = constraints.maxWidth < 360;
       final path = ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: narrow ? 180 : 210),
+        constraints: const BoxConstraints(maxWidth: 210),
         child: Text(
           label,
           overflow: TextOverflow.ellipsis,
@@ -902,8 +920,8 @@ class _ActionButton extends StatelessWidget {
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(child: path),
-                const SizedBox(width: 8),
+                Flexible(child: path),
+                const SizedBox(width: DesktopMetrics.gap),
                 OutlinedButton(onPressed: () {}, child: Text(action)),
               ],
             )
@@ -911,7 +929,7 @@ class _ActionButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 path,
-                const SizedBox(width: 12),
+                const SizedBox(width: DesktopMetrics.inset),
                 OutlinedButton(onPressed: () {}, child: Text(action)),
               ],
             );

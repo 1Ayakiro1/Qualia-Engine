@@ -113,7 +113,7 @@ void main() {
     await tester.tap(find.byTooltip('Workspace'));
     await tester.pumpAndSettle();
     expect(find.text('WORKSPACE PRESETS'), findsNothing);
-    final preview = previewWorkspaceModules.first;
+    final preview = previewWorkspaceModules[6];
     final node = scope
         .read(workspaceProvider.notifier)
         .addNode(preview, const Offset(4820, 4820));
@@ -123,6 +123,35 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(scope.read(workspaceProvider).nodes.single.id, node.id);
+    final inspector = find.byType(WorkspaceInspector);
+    Finder control(String key) =>
+        find.descendant(of: inspector, matching: find.byKey(ValueKey(key)));
+    expect(control('enabled-toggle'), findsOneWidget);
+    expect(control('label-text'), findsOneWidget);
+    expect(control('gain-slider'), findsOneWidget);
+    expect(control('mode-select'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('scene objects block'))).height,
+      lessThan(200),
+    );
+    Future<void> switchTo(String page) async {
+      await tester.tap(control('inspector tab $page'));
+      await tester.pumpAndSettle();
+    }
+
+    await switchTo('appearance');
+    expect(control('enabled-toggle'), findsNothing);
+    expect(
+      control('workspace port color ${node.id} false signal'),
+      findsOneWidget,
+    );
+    await switchTo('connections');
+    expect(find.text('No connections'), findsOneWidget);
+    await switchTo('canvas');
+    expect(control('workspace canvas width'), findsOneWidget);
+    await switchTo('object');
+    expect(control('workspace canvas width'), findsNothing);
+    expect(control('enabled-toggle'), findsOneWidget);
     final eye = find.byKey(ValueKey('scene collection visibility ${node.id}'));
     await tester.tap(eye);
     await tester.pumpAndSettle();
@@ -174,6 +203,15 @@ void main() {
     expect(find.descendant(of: pane, matching: actions), findsOneWidget);
     final objects = tester.getRect(
       find.byKey(const ValueKey('scene objects block')),
+    );
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('workspace project menu'))).dy,
+      closeTo(
+        tester
+            .getCenter(find.byKey(const ValueKey('scene collection toggle')))
+            .dy,
+        .5,
+      ),
     );
     expect(tester.getRect(actions).top, greaterThan(objects.bottom + 12));
     final enabled = find
@@ -308,25 +346,25 @@ void main() {
       expect(tester.widget<WorkspaceInspector>(inspector).node?.id, second.id);
       await tester.tap(find.text('Position and size'));
       await tester.pumpAndSettle();
-      final x = find.descendant(
-        of: inspector,
-        matching: find.widgetWithText(TextField, 'X'),
+      Finder geometryField(String id) => find.descendant(
+        of: find.descendant(
+          of: inspector,
+          matching: find.byKey(ValueKey('$id-number')),
+        ),
+        matching: find.byType(TextField),
       );
+      final x = geometryField('x');
       await tester.ensureVisible(x);
       await tester.pumpAndSettle();
       await tester.enterText(x, '5250');
       await tester.pumpAndSettle();
       expect(scope.read(workspaceProvider).nodes.last.position.dx, 5250);
       expect(scope.read(workspaceProvider).nodes.first.position.dx, 4900);
-      final width = find
-          .descendant(
-            of: inspector,
-            matching: find.widgetWithText(TextField, 'Width'),
-          )
-          .first;
+      final width = geometryField('width');
       await tester.ensureVisible(width);
       await tester.pumpAndSettle();
       await tester.enterText(width, '380');
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(scope.read(workspaceProvider).nodes.last.width, 380);
       expect(

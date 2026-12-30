@@ -94,7 +94,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('workspace project menu')));
+      final menu = find.byKey(const ValueKey('workspace project menu'));
+      final initialWidth = tester.getSize(menu).width;
+      await tester.tap(menu);
       await tester.pumpAndSettle();
       expect(find.text('Workspace manager'), findsOneWidget);
       await tester.tap(find.text('New workspace'));
@@ -107,6 +109,7 @@ void main() {
         container.read(workspaceProvider).activeProject.name,
         'Project two',
       );
+      expect(tester.getSize(menu).width, greaterThan(initialWidth));
       await tester.tap(find.byKey(const ValueKey('workspace project menu')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Workspace').last);
@@ -117,6 +120,26 @@ void main() {
       await tester.tap(find.text('Workspace manager'));
       await tester.pumpAndSettle();
       await capture(tester, key, 'workspace-manager');
+      expect(find.text('Current'), findsOneWidget);
+      expect(find.text('Import from file'), findsOneWidget);
+      expect(find.text('Import from folder'), findsOneWidget);
+      await tester.tap(find.text('Project two'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(workspaceProvider).activeProject.name,
+        'Project two',
+      );
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Workspace manager'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Workspace').last);
+      await tester.pumpAndSettle();
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Workspace manager'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Workspace actions').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit workspace'));

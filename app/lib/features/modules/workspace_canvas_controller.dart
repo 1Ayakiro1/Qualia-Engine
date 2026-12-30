@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/logic/logic_blocks.dart';
 import '../../core/modules/module_registry.dart';
 import '../../core/workspace/workspace_model.dart';
+import '../common/navigation_bindings.dart';
 
 /// Commands shared by the scene pane and its canvas. All targets are instances.
 class WorkspaceCanvasController {
@@ -11,6 +12,8 @@ class WorkspaceCanvasController {
   /// screens no longer store a second ValueNotifier selection state here.
   void Function(WorkspaceNode node, bool toggle)? selectFromScene;
   VoidCallback? addModule;
+  VoidCallback? focus;
+  bool Function(NavigationAction)? zoomIfHovered;
   ValueChanged<SystemModule>? insertModule;
   void Function(LogicBlockType)? addLogic;
   void Function(WorkspaceNode)? open;
@@ -20,6 +23,8 @@ class WorkspaceCanvasController {
   void Function(WorkspaceNode)? cut;
 
   void clear() {
+    focus = null;
+    zoomIfHovered = null;
     addModule = null;
     insertModule = null;
     addLogic = null;

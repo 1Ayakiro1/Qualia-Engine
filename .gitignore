@@ -19,3 +19,11 @@
 /app/.dart_tool/
 /modules/**/__pycache__/
 /modules/**/dist/
+/modules/simulation/payload/nerve_gears/assets/libraster.so
+/modules/neuro-sim/payload/neuro_sim/assets/libraster.so
+# Local compilers, Rust build outputs and exported module packages.
+/modules/myo-lift/.rust/
+/modules/myo-lift/raster-rs/target/
+/modules/myo-lift/payload/myo_lift/assets/libraster.so
+/modules/signal-input/payload/bin/module
+/modules/simulation_kirill.zip

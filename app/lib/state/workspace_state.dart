@@ -9,6 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/modules/module_registry.dart';
 import '../core/modules/module_runtime.dart';
+import '../core/runtime/eeg_replay_data.dart';
+import 'headset.dart';
+import '../core/workspace/visual_work.dart';
 import '../core/workspace/workspace_model.dart';
 import '../core/workspace/workspace_archive.dart';
 import '../core/workspace/workspace_project.dart';
@@ -53,6 +56,8 @@ class WorkspaceState {
   final List<WorkspaceProject> projects;
   final String activeProjectId;
   final double canvasWidth, canvasHeight;
+  bool get offersVisualWork =>
+      loaded && !projects.any((p) => p.id == VisualWork.id);
 
   /// Host-owned module state. A missing entry follows the catalog's default.
   final Map<String, bool> moduleActiveOverrides;
@@ -123,6 +128,9 @@ class WorkspaceController extends Notifier<WorkspaceState> {
   Timer? _saveTimer;
   bool _disposed = false;
   late final ModuleRuntime _runtime;
+  final _transfers = StreamController<WorkspaceTransfer>.broadcast(sync: true);
+  Stream<WorkspaceTransfer> get transfers => _transfers.stream;
+  final _replays = <WorkspaceNode, Timer>{};
   static const storageKey = 'qualia.workspace.v1';
   final List<Map<String, dynamic>> _undo = [];
   final List<Map<String, dynamic>> _redo = [];
@@ -136,10 +144,18 @@ class WorkspaceController extends Notifier<WorkspaceState> {
   static const workspaceDirectoryStorageKey = 'qualia.workspace.directory.v1';
   static const documentStoreEnabledKey = 'qualia.workspace.document-store.v1';
   Future<void> _persistence = Future.value();
+
+  /// Includes the optional file index and portable folder, which may complete
+  /// after the initial recovery graph becomes visible.
+  late final Future<void> ready;
   String? _workspaceDirectoryPath;
+  String? _directoryProjectId;
   WorkspaceDocumentStore? _documentStore;
 
-  String? get workspaceDirectoryPath => _workspaceDirectoryPath;
+  String? get workspaceDirectoryPath =>
+      state.activeProjectId == _directoryProjectId
+      ? _workspaceDirectoryPath
+      : null;
 
   bool get _isTestBinding {
     try {
@@ -210,6 +226,8 @@ class WorkspaceController extends Notifier<WorkspaceState> {
   Future<void> saveProgress() async {
     _saveTimer?.cancel();
     final document = _document();
+    final directoryPath = workspaceDirectoryPath;
+    final snapshot = state;
     await _persist(() async {
       final encoded = await _encodeDocument(document);
       final prefs = await SharedPreferences.getInstance();
@@ -226,17 +244,16 @@ class WorkspaceController extends Notifier<WorkspaceState> {
       if (storedOnDisk) {
         await prefs.setBool(documentStoreEnabledKey, true);
       }
-      final directoryPath = _workspaceDirectoryPath;
       if (directoryPath != null) {
         await WorkspaceArchive.writeDirectory(
           Directory(directoryPath),
-          state.activeProject,
-          hiddenNodeIds: state.hiddenNodeIds,
-          hiddenModuleIds: state.hiddenModuleIds,
-          moduleActiveOverrides: state.moduleActiveOverrides,
-          removedModuleIds: state.removedModuleIds,
-          showLogicBlocks: state.showLogicBlocks,
-          showModuleBlocks: state.showModuleBlocks,
+          snapshot.activeProject,
+          hiddenNodeIds: snapshot.hiddenNodeIds,
+          hiddenModuleIds: snapshot.hiddenModuleIds,
+          moduleActiveOverrides: snapshot.moduleActiveOverrides,
+          removedModuleIds: snapshot.removedModuleIds,
+          showLogicBlocks: snapshot.showLogicBlocks,
+          showModuleBlocks: snapshot.showModuleBlocks,
         );
       }
       _savedDocument = document;
@@ -325,13 +342,25 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     historyNotice++;
     endHistoryGroup();
     destination.add(_lastDocument!);
+    final bindings = {
+      for (final node in state.nodes)
+        if (node.isHeadset && node.headsetBinding != null)
+          node.id: node.headsetBinding!,
+    };
     _restoreDocument(_copyJson(source.removeLast()) as Map<String, dynamic>);
+    for (final node in state.nodes) {
+      final binding = bindings[node.id];
+      if (node.isHeadset && binding?.project == state.activeProjectId) {
+        node.headsetBinding = binding;
+      }
+    }
     _changed(recordHistory: false);
   }
 
   @override
   WorkspaceState build() {
     _runtime = ModuleRuntime(
+      onTransfer: _transfers.add,
       onUpdate: (id, status, values) {
         if (_disposed) return;
         final node = state.nodes.where((n) => n.id == id).firstOrNull;
@@ -358,13 +387,25 @@ class WorkspaceController extends Notifier<WorkspaceState> {
         state = state.copyWith(nodes: [...state.nodes]);
       },
     );
+    final headset = ref.read(headsetProvider);
+    final signals = headset.packets.listen((packet) {
+      final connection = headset.connection;
+      if (!_disposed && connection != null) {
+        _runtime.routeHeadset(state.activeProjectId, connection, packet);
+      }
+    });
     ref.onDispose(() {
       _disposed = true;
+      signals.cancel();
       _saveTimer?.cancel();
+      for (final timer in _replays.values) {
+        timer.cancel();
+      }
+      _transfers.close();
       _runtime.dispose();
       _documentStore?.dispose();
     });
-    unawaited(_load());
+    ready = _load();
     return const WorkspaceState();
   }
 
@@ -418,6 +459,7 @@ class WorkspaceController extends Notifier<WorkspaceState> {
             Directory(directoryPath),
             parseOffMainIsolate: !_isTestBinding,
           );
+          if (_disposed) return;
           _restoreDirectoryProject(contents);
           _syncRuntime();
           _lastDocument = _document();
@@ -487,6 +529,16 @@ class WorkspaceController extends Notifier<WorkspaceState> {
 
   void _restoreDirectoryProject(WorkspaceArchiveContents contents) {
     final project = contents.project;
+    _directoryProjectId = project.id;
+    // A portable folder belongs to one project. Opening an example alongside
+    // it must neither replace the folder nor discard the other saved projects.
+    final projects = [
+      for (final item in state.projects) item.id == project.id ? project : item,
+    ];
+    if (projects.contains(project) && state.activeProjectId != project.id) {
+      state = state.copyWith(projects: projects);
+      return;
+    }
     final modules = <String, SystemModule>{
       for (final module in state.library)
         '${module.id}@${module.version}:${module.localPackage ?? module.releaseId ?? ''}':
@@ -498,7 +550,7 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     };
     _namedProjects.add(project.id);
     state = state.copyWith(
-      projects: [project],
+      projects: projects.contains(project) ? projects : [project],
       activeProjectId: project.id,
       nodes: project.nodes,
       links: project.links,
@@ -659,6 +711,14 @@ class WorkspaceController extends Notifier<WorkspaceState> {
   }
 
   void _syncRuntime() {
+    // Object identity also invalidates an old timer after undo/import, even if
+    // a replacement node has the same id. Restoring a file never starts one.
+    _replays.removeWhere((node, timer) {
+      if (_canReplay(node)) return false;
+      timer.cancel();
+      node.runtimeStatus = 'paused';
+      return true;
+    });
     for (final node in state.nodes.where(
       (n) => n.module.isLocal || n.isLogic,
     )) {
@@ -780,18 +840,19 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     final cleaned = path.trim();
     if (cleaned.isEmpty) throw const FormatException('Invalid workspace path.');
     final document = _document();
+    final snapshot = state;
     await _persist(() async {
       final encoded = await _encodeDocument(document);
       final prefs = await SharedPreferences.getInstance();
       await WorkspaceArchive.writeDirectory(
         Directory(cleaned),
-        state.activeProject,
-        hiddenNodeIds: state.hiddenNodeIds,
-        hiddenModuleIds: state.hiddenModuleIds,
-        moduleActiveOverrides: state.moduleActiveOverrides,
-        removedModuleIds: state.removedModuleIds,
-        showLogicBlocks: state.showLogicBlocks,
-        showModuleBlocks: state.showModuleBlocks,
+        snapshot.activeProject,
+        hiddenNodeIds: snapshot.hiddenNodeIds,
+        hiddenModuleIds: snapshot.hiddenModuleIds,
+        moduleActiveOverrides: snapshot.moduleActiveOverrides,
+        removedModuleIds: snapshot.removedModuleIds,
+        showLogicBlocks: snapshot.showLogicBlocks,
+        showModuleBlocks: snapshot.showModuleBlocks,
       );
       if (!await prefs.setString(workspaceDirectoryStorageKey, cleaned) ||
           !await prefs.setString(storageKey, encoded) ||
@@ -800,9 +861,61 @@ class WorkspaceController extends Notifier<WorkspaceState> {
       }
       await prefs.setBool(documentStoreEnabledKey, true);
       _workspaceDirectoryPath = cleaned;
+      _directoryProjectId = snapshot.activeProjectId;
       _savedDocument = document;
     });
     if (!_disposed) state = state.copyWith();
+  }
+
+  void openVisualWork(String description) {
+    if (!state.offersVisualWork) return;
+    final project = VisualWork.create(description);
+    _namedProjects.add(project.id);
+    state = state.copyWith(
+      projects: [...state.projects, project],
+      showLogicBlocks: true,
+    );
+    switchProject(project.id);
+    // Start only on explicit creation of this bundled graph, never by name.
+    toggleReplay(project.nodes.singleWhere((node) => node.isEegReplay));
+  }
+
+  bool _canReplay(WorkspaceNode node) =>
+      node.isEegReplay &&
+      state.nodes.contains(node) &&
+      node.settings['enabled'] != false &&
+      state.moduleActiveOverrides[node.module.id] != false;
+
+  void toggleReplay(WorkspaceNode node) {
+    if (!_canReplay(node)) return;
+    final timer = _replays.remove(node);
+    if (timer != null) {
+      timer.cancel();
+      node.runtimeStatus = 'paused';
+    } else {
+      final project = state.activeProjectId;
+      final last = node.runtimeValues['window'];
+      var index = last is int ? (last + 1) % eegLeftShare.length : 0;
+      node.runtimeStatus = 'running';
+      _replays[node] = Timer.periodic(const Duration(milliseconds: 500), (
+        timer,
+      ) {
+        if (_disposed ||
+            state.activeProjectId != project ||
+            !_canReplay(node)) {
+          timer.cancel();
+          _replays.remove(node);
+          return;
+        }
+        final left = eegLeftShare[index];
+        final features = {'left': left / 10, 'right': (1000 - left) / 10};
+        node.runtimeValues.addAll({'window': index, 'lastOutput': features});
+        index = (index + 1) % eegLeftShare.length;
+        _runtime.routeOutput(node.id, 'features', features, 32);
+        state = state.copyWith(nodes: [...state.nodes]);
+      });
+    }
+    state = state.copyWith(nodes: [...state.nodes]);
   }
 
   String createProject(String name, {String description = ''}) {
@@ -1164,17 +1277,21 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     return copied.nodes;
   }
 
+  void bindHeadset(WorkspaceNode node, Object? connection) {
+    if (!node.isHeadset ||
+        !state.nodes.contains(node) ||
+        (connection != null &&
+            connection != ref.read(headsetProvider).connection)) {
+      return;
+    }
+    node.headsetBinding = connection == null
+        ? null
+        : (project: state.activeProjectId, connection: connection);
+    state = state.copyWith(nodes: [...state.nodes]);
+  }
+
   WorkspaceNode addLogicBlock(LogicBlockType type, Offset position) {
-    final node = WorkspaceNode(
-      id: WorkspaceId.create('logic'),
-      module: LogicBlocks.module(type),
-      kind: WorkspaceNodeKind.logic,
-      logicType: type,
-      position: position,
-      inputs: ['input'],
-      outputs: LogicBlocks.outputs(type),
-      settings: LogicBlocks.defaults(type),
-    );
+    final node = WorkspaceNode.logic(type, position);
     state = state.copyWith(nodes: [...state.nodes, node]);
     _changed();
     return node;
@@ -1333,16 +1450,7 @@ class WorkspaceController extends Notifier<WorkspaceState> {
         .where((node) => node.id == link.target)
         .firstOrNull;
     if (source == null || target == null) return null;
-    final junction = WorkspaceNode(
-      id: WorkspaceId.create('junction'),
-      module: LogicBlocks.module(LogicBlockType.junction),
-      kind: WorkspaceNodeKind.logic,
-      logicType: LogicBlockType.junction,
-      position: position,
-      width: 28,
-      inputs: const ['input'],
-      outputs: const ['output'],
-    );
+    final junction = WorkspaceNode.logic(LogicBlockType.junction, position);
     final incoming = WorkspaceLink(
       source: link.source,
       output: link.output,

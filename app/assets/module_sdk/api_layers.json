@@ -4,14 +4,31 @@
   "classification": "responsibility-not-transport-or-privilege",
   "layers": {
     "internal": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "scope": "module-to-module",
       "owner": "host-router",
       "address": ["workspaceId", "instanceId", "portId"],
       "binding": "workspace-links-v1",
       "messages": ["input", "output"],
       "routing": "host-owned-links-only",
-      "implemented": ["declared-port-routing", "fan-out", "port-schemas", "hop-and-delivery-budgets"],
+      "implemented": ["declared-port-routing", "fan-out", "port-schemas", "hop-and-delivery-budgets", "host-headset-source", "host-eeg-replay"],
+      "eegReplaySource": {
+        "logicType": "eegReplay",
+        "source": "bundled-8-12Hz-power-shares",
+        "inputs": [],
+        "outputs": {"features": "object"},
+        "features": {"left": "percent", "right": "percent"},
+        "intervalMs": 500
+      },
+      "headsetSource": {
+        "logicType": "headset",
+        "authorization": "explicit-local-instance-and-connection",
+        "inputs": [],
+        "outputs": {"signal": "object", "level": "number", "movement": "number"},
+        "signal": {"layout": "frame-major-interleaved", "maxValues": 4096, "fields": ["samples", "sampleRate", "channels", "frames", "electrodes", "sourceTimestamp", "timestamp", "clock"], "optional": ["uncertainty"]},
+        "level": "packet-rms",
+        "movement": "calibrated-mu-score-0-to-1"
+      },
       "notImplemented": ["direct-instance-rpc", "cross-workspace-routing", "module-discovery", "binary-module-data-plane"]
     },
     "middle": {
@@ -45,13 +62,13 @@
           "authorization": "auth-session-and-rls"
         },
         "lslAcquisition": {
-          "version": "0.1.0",
+          "version": "0.2.0",
           "direction": "inbound-user-selected",
           "transport": "liblsl-runtime-loaded",
           "owner": "host-acquisition-isolate",
           "signalLayout": "interleaved-float32",
-          "clock": "remote-lsl-unnormalized",
-          "limitations": ["source-id-required", "uniform-positive-sample-rate", "max-256-channels", "no-qmod-routing", "no-clock-sync"]
+          "clock": "remote-lsl-with-optional-local-correction-and-uncertainty",
+          "limitations": ["source-id-required", "uniform-positive-sample-rate", "max-256-channels", "one-active-inlet", "sync-requires-lsl-time-correction-ex"]
         }
       },
       "implemented": ["local-development-api", "supabase-auth-and-catalog-adapters", "optional-host-lsl-acquisition"],

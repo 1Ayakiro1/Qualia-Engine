@@ -10,6 +10,181 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get headset => 'Neurointerface';
+
+  @override
+  String get eegReplay => 'EEG replay';
+
+  @override
+  String get eegReplayHelp =>
+      'The left and right electrode pairs share 100% of the measured 8–12 Hz power. Each packet represents one second of EEG, with a new window every 0.5 s. The higher value selects a branch; it does not predict hand movement.';
+
+  @override
+  String get visualWorkDescription =>
+      'EEG replay · Compare 8–12 Hz power on the left and right, then follow the selected branch to its script.';
+
+  @override
+  String get headsetSetup => 'Configure headset';
+
+  @override
+  String get headsetChoose => 'Select a headset';
+
+  @override
+  String get headsetWaiting => 'Waiting for samples…';
+
+  @override
+  String get headsetLost =>
+      'Signal interrupted. Check the source and reconnect if needed.';
+
+  @override
+  String get headsetStorage =>
+      'Could not read or save the profile. Current settings apply to this connection.';
+
+  @override
+  String get headsetDisconnect => 'Disconnect';
+
+  @override
+  String get headsetBind => 'Use this source';
+
+  @override
+  String get headsetConnectInput => 'Connect to input';
+
+  @override
+  String get headsetUnbind => 'Unlink source';
+
+  @override
+  String get headsetAdd => 'Add to canvas';
+
+  @override
+  String get headsetPorts =>
+      'Connect signal to an object input, level to a numeric input (RMS), or movement to a numeric input after calibration.';
+
+  @override
+  String get headsetChannels => 'Electrodes';
+
+  @override
+  String get headsetLabels =>
+      'Channel labels in stream order, separated by commas';
+
+  @override
+  String get headsetEditLabels => 'Map channels';
+
+  @override
+  String get headsetLabelsError =>
+      'Enter one unique label per channel, up to 16 characters each.';
+
+  @override
+  String get headsetAll => 'Select all';
+
+  @override
+  String get headsetGain => 'Sensitivity';
+
+  @override
+  String get headsetAverage => 'Common average reference';
+
+  @override
+  String get headsetSync => 'Sync to local LSL clock';
+
+  @override
+  String get headsetTolerance => 'Maximum uncertainty';
+
+  @override
+  String get headsetOffset => 'Timestamp adjustment';
+
+  @override
+  String get headsetClock => 'LSL offset / uncertainty';
+
+  @override
+  String get headsetUnlocked =>
+      'Waiting for clock sync. Output paused. Check the tolerance or turn off sync.';
+
+  @override
+  String get headsetSave => 'Apply settings';
+
+  @override
+  String get headsetReset => 'Restore defaults';
+
+  @override
+  String get headsetRecalibrate =>
+      'Changing electrodes, reference or gain clears the movement profile.';
+
+  @override
+  String get calibration => 'Calibration';
+
+  @override
+  String get trialTitle => 'Motor imagery';
+
+  @override
+  String get trialIntro =>
+      'Keep your hands still. Alternate between rest and imagining a fist closing. Four pairs of cues take 32 seconds. Stay on this tab.';
+
+  @override
+  String get trialDemo =>
+      'Simulator: rehearse the cues. The generated signal does not respond to imagery.';
+
+  @override
+  String get trialRate => 'This trial needs at least 32 Hz.';
+
+  @override
+  String get trialStart => 'Start trial';
+
+  @override
+  String get trialStop => 'Stop trial';
+
+  @override
+  String get trialLeft => 'Left hand';
+
+  @override
+  String get trialRight => 'Right hand';
+
+  @override
+  String get trialRest => 'Relax your hands';
+
+  @override
+  String get trialImagine => 'Imagine closing your fist';
+
+  @override
+  String get trialInterrupted =>
+      'The signal changed or stopped. Start a new trial.';
+
+  @override
+  String get trialResult => 'Correctly identified phases (held-out pairs)';
+
+  @override
+  String get trialWeak =>
+      'Rest and imagery were not distinct enough. Check electrode selection and try again.';
+
+  @override
+  String get trialApply => 'Apply to movement';
+
+  @override
+  String get trialClear => 'Clear calibration';
+
+  @override
+  String get trialActive => 'Movement profile active';
+
+  @override
+  String get tabNext => 'Next tab';
+
+  @override
+  String get tabPrevious => 'Previous tab';
+
+  @override
+  String get tabClose => 'Close active tab';
+
+  @override
+  String get tabCreate => 'Open tab picker';
+
+  @override
+  String get focusCanvas => 'Focus workspace canvas';
+
+  @override
+  String get resizePane => 'Resize pane with Left and Right arrows';
+
+  @override
+  String get headsetShortcut => 'Add neurointerface';
+
+  @override
   String get renderPerformance => 'Performance';
 
   @override
@@ -109,6 +284,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceObjectVisible => 'Visible on canvas';
+
+  @override
+  String get inspectorVisible => 'On canvas';
+
+  @override
+  String get inspectorCanvas => 'Canvas size';
+
+  @override
+  String get inspectorWidth => 'Width';
+
+  @override
+  String get inspectorHeight => 'Height';
+
+  @override
+  String get inspectorApply => 'Apply';
+
+  @override
+  String get inspectorLimits => '2,000 to 100,000 pixels per axis';
 
   @override
   String get workspaceObjectGeometry => 'Position and size';
@@ -354,7 +547,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get workspaceImport => 'Import workspace';
+  String get workspaceImportFile => 'Import from file';
+
+  @override
+  String get workspaceImportFolder => 'Import from folder';
+
+  @override
+  String get workspaceExportFolder => 'Export to folder';
+
+  @override
+  String get workspaceCurrent => 'Current';
 
   @override
   String get workspaceExport => 'Export / share';
@@ -417,10 +619,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navigationEditableHint =>
-      'Click a combination to change it, then Save or Ctrl+Enter to confirm. Changes are saved and apply to controls and menus. Esc cancels capture; Reset restores defaults.';
+      'Select a command to change its shortcut.';
 
   @override
-  String get navigationReset => 'Reset shortcuts';
+  String get navigationSearch => 'Search commands or shortcuts';
+
+  @override
+  String get navigationChanged => 'Modified';
+
+  @override
+  String get navigationNoResults =>
+      'No commands found. Check the name or shortcut.';
+
+  @override
+  String get navigationNoChanges => 'All shortcuts use their defaults.';
+
+  @override
+  String get navigationReset => 'Reset all';
+
+  @override
+  String get navigationRestore => 'Restore default shortcut';
+
+  @override
+  String get navigationResetQuestion =>
+      'Restore the default shortcuts for all commands?';
+
+  @override
+  String get navigationCaptureHint => 'Ctrl+Enter: save · Esc: cancel';
+
+  @override
+  String navigationInUse(String command) {
+    return 'Already assigned to “$command”';
+  }
 
   @override
   String get navigationConflict =>
@@ -1666,7 +1896,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textMMBDragToPanWheelToZoom305 =>
-      'MMB / drag to pan · wheel to zoom · F to frame';
+      'MMB to pan · Ctrl + wheel to zoom · F to frame';
 
   @override
   String get textSelectAnOppositePortEscToCancel306 =>

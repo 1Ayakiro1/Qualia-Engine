@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 
 import 'dart:math' as math;
@@ -49,7 +50,7 @@ class DesktopMenuSurface<T> extends StatelessWidget {
     required this.entries,
     required this.onSelected,
     this.width = 240,
-    this.itemHeight = 38,
+    this.itemHeight = DesktopMetrics.control,
     this.header,
     this.onEntryHover,
   });
@@ -68,7 +69,7 @@ class DesktopMenuSurface<T> extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
         color: context.palette.panel,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: DesktopMetrics.panelRadius,
         boxShadow: const [
           BoxShadow(
             color: Colors.black54,
@@ -133,11 +134,15 @@ double desktopMenuWidth<T>(
   List<DesktopMenuEntry<T>> entries,
   double minimum,
 ) {
-  double measure(String text) => (TextPainter(
-    text: TextSpan(text: text, style: const TextStyle(fontSize: 14)),
+  double measure(String text) => TextPainter.computeWidth(
+    text: TextSpan(
+      text: text,
+      style: Theme.of(context).textTheme.labelLarge
+          ?.copyWith(fontSize: DesktopMetrics.body),
+    ),
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
-  )..layout()).width;
+  );
   return entries.fold<double>(
     minimum,
     (width, entry) => math.max(
@@ -166,7 +171,7 @@ class _MenuTile<T> extends StatelessWidget {
   Widget build(BuildContext context) => DesktopHoverTile(
     keyboardFocusable: false,
     onTap: entry.enabled ? onTap : null,
-    borderRadius: BorderRadius.circular(8),
+    borderRadius: DesktopMetrics.controlRadius,
     child: Focus(
       canRequestFocus: false,
       onKeyEvent: (_, event) {
@@ -196,55 +201,57 @@ class _MenuTile<T> extends StatelessWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               overlayColor: Colors.transparent,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              textStyle: const TextStyle(fontSize: 14),
+              textStyle: const TextStyle(fontSize: DesktopMetrics.body),
             ),
-            child: Row(
-              children: [
-                if (entry.markerColor != null) ...[
-                  Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: entry.markerColor,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: Text(entry.label, overflow: TextOverflow.ellipsis),
-                ),
-                if (entry.shortcut != null) ...[
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
+            child: LayoutBuilder(
+              builder: (context, bounds) => Row(
+                children: [
+                  if (entry.markerColor != null) ...[
+                    Container(
+                      width: 12,
+                      height: 12,
                       decoration: BoxDecoration(
-                        color: context.palette.background,
-                        borderRadius: BorderRadius.circular(10),
+                        color: entry.markerColor,
+                        borderRadius: BorderRadius.circular(3),
                       ),
-                      child: Text(
-                        entry.shortcut!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: context.palette.mutedText,
-                          fontSize: 14,
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(child: Text(entry.label, softWrap: true)),
+                  if (entry.shortcut != null) ...[
+                    const SizedBox(width: 10),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: bounds.maxWidth * .45,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.palette.background,
+                          borderRadius: DesktopMetrics.controlRadius,
+                        ),
+                        child: Text(
+                          entry.shortcut!,
+                          softWrap: true,
+                          style: TextStyle(
+                            color: context.palette.mutedText,
+                            fontSize: DesktopMetrics.body,
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
+                  if (entry.submenu != null)
+                    Icon(
+                      AppIcons.caretRight,
+                      size: 16,
+                      color: context.palette.mutedText,
+                    ),
                 ],
-                if (entry.submenu != null)
-                  Icon(
-                    AppIcons.caretRight,
-                    size: 16,
-                    color: context.palette.mutedText,
-                  ),
-              ],
+              ),
             ),
           ),
         ),
@@ -258,15 +265,14 @@ Future<T?> showDesktopMenu<T>({
   required Offset position,
   required List<DesktopMenuEntry<T>> entries,
   double width = 240,
-  double itemHeight = 38,
+  double itemHeight = DesktopMetrics.control,
   DesktopMenuSearch<T>? search,
   double? scale,
 }) {
   final navigator = Navigator.of(context);
   final overlay = navigator.overlay!.context.findRenderObject() as RenderBox;
   final anchor = context.findRenderObject();
-  // Popup routes live outside the shell's Transform.scale. Carry the effective
-  // density across that boundary instead of rendering smaller text and targets.
+  // Only account for transforms below the Navigator (e.g. embedded menus).
   final menuScale =
       scale ??
       (anchor is RenderBox
@@ -402,9 +408,17 @@ class _MenuPageState<T> extends State<_MenuPage<T>> {
               : widget.entries;
           final showEmpty = widget.search != null && entries.isEmpty;
           final width = math.min(
-            widget.width,
+            results.isEmpty
+                ? widget.width
+                : desktopMenuWidth(context, entries, widget.width),
             math.max(0.0, bounds.maxWidth - 16),
           );
+          final submenuWidth = _submenu == null
+              ? 0.0
+              : math.min(
+                  desktopMenuWidth(context, _submenu!.submenu!, widget.width),
+                  math.max(0.0, bounds.maxWidth - 16),
+                );
           final height = entries.fold<double>(
             widget.search == null ? 16 : 76 + (showEmpty ? 38 : 0),
             (height, entry) =>
@@ -488,7 +502,9 @@ class _MenuPageState<T> extends State<_MenuPage<T>> {
                                           Navigator.pop(context, first.value);
                                         }
                                       },
-                                      style: const TextStyle(fontSize: 14),
+                                      style: const TextStyle(
+                                        fontSize: DesktopMetrics.body,
+                                      ),
                                       decoration: InputDecoration(
                                         hintText: widget.search!.hint,
                                         prefixIcon: const Icon(
@@ -505,7 +521,7 @@ class _MenuPageState<T> extends State<_MenuPage<T>> {
                                         child: Text(
                                           widget.search!.emptyLabel,
                                           style: TextStyle(
-                                            fontSize: 14,
+                                            fontSize: DesktopMetrics.body,
                                             color: context.palette.mutedText,
                                           ),
                                         ),
@@ -533,9 +549,10 @@ class _MenuPageState<T> extends State<_MenuPage<T>> {
                   ),
                   if (_submenu != null)
                     Positioned(
-                      left: left + width * 2 + 5 < bounds.maxWidth
+                      left:
+                          left + width + submenuWidth + 5 <= bounds.maxWidth - 8
                           ? left + width + 5
-                          : math.max(8, left - width - 5),
+                          : math.max(8, left - submenuWidth - 5),
                       top: top,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
@@ -545,7 +562,7 @@ class _MenuPageState<T> extends State<_MenuPage<T>> {
                           key: ValueKey(_submenu!.value),
                           child: DesktopMenuSurface<T>(
                             entries: _submenu!.submenu!,
-                            width: width,
+                            width: submenuWidth,
                             itemHeight: widget.itemHeight,
                             onSelected: (entry) =>
                                 Navigator.pop(context, entry.value),
@@ -571,12 +588,14 @@ class DesktopMenuButton<T> extends StatefulWidget {
     required this.onSelected,
     required this.child,
     this.width = 240,
-    this.itemHeight = 38,
+    this.itemHeight = DesktopMetrics.control,
+    this.menuOffset,
   });
   final String tooltip;
   final List<DesktopMenuEntry<T>> entries;
   final ValueChanged<T> onSelected;
   final Widget child;
+  final Offset? menuOffset;
   final double width;
   final double itemHeight;
   @override
@@ -614,7 +633,9 @@ class _DesktopMenuButtonState<T> extends State<DesktopMenuButton<T>> {
     final box = context.findRenderObject() as RenderBox;
     final menuFuture = showDesktopMenu<T>(
       context: context,
-      position: box.localToGlobal(Offset(0, box.size.height)),
+      position: box.localToGlobal(
+        widget.menuOffset ?? Offset(0, box.size.height),
+      ),
       entries: widget.entries,
       width: widget.width,
       itemHeight: widget.itemHeight,
@@ -652,7 +673,8 @@ class _DesktopMenuButtonState<T> extends State<DesktopMenuButton<T>> {
         }
       },
       child: DesktopHoverTile(
-        borderRadius: BorderRadius.circular(6),
+        label: widget.tooltip,
+        borderRadius: DesktopMetrics.controlRadius,
         onTap: () {
           if (_token != null && identical(_activeToken, _token)) {
             _closeMenu();
@@ -689,14 +711,14 @@ class DesktopSelectField<T> extends StatelessWidget {
     child: InputDecorator(
       decoration: InputDecoration(
         labelText: showLabel ? label : null,
-        labelStyle: const TextStyle(fontSize: 14),
+        labelStyle: const TextStyle(fontSize: DesktopMetrics.body),
       ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               valueLabel,
-              style: const TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: DesktopMetrics.body),
               overflow: TextOverflow.ellipsis,
             ),
           ),

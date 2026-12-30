@@ -34,8 +34,15 @@ const List<NavSection> kNavSections = <NavSection>[
   NavSection(
     id: SectionId.devices,
     label: 'Устройства',
-    icon: AppIcons.usb,
-    subtitle: 'HAL, подключение плат',
+    icon: AppIcons.brain,
+    subtitle: 'Электроды и синхронизация',
+    modes: {AppMode.consumer, AppMode.researcher, AppMode.developer},
+  ),
+  NavSection(
+    id: SectionId.calibration,
+    label: 'Калибровка',
+    icon: AppIcons.heartbeat,
+    subtitle: 'Воображаемое движение',
     modes: {AppMode.consumer, AppMode.researcher, AppMode.developer},
   ),
   NavSection(

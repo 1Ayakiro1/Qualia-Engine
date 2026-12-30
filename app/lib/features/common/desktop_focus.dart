@@ -1,3 +1,5 @@
+import '../../core/theme/desktop_metrics.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_palette.dart';
@@ -36,6 +38,14 @@ class _DesktopFocusableActionState extends State<DesktopFocusableAction> {
   void initState() {
     super.initState();
     NavigationBindings.instance.attach();
+  }
+
+  @override
+  void didUpdateWidget(DesktopFocusableAction oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.label != oldWidget.label) {
+      _node.debugLabel = widget.label ?? 'desktop action';
+    }
   }
 
   @override
@@ -85,7 +95,9 @@ class _DesktopFocusableActionState extends State<DesktopFocusableAction> {
           if (!focused) return;
           widget.onFocus?.call();
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && Scrollable.maybeOf(context) != null) {
+            if (mounted &&
+                (widget.focusNode ?? _node).hasPrimaryFocus &&
+                Scrollable.maybeOf(context) != null) {
               Scrollable.ensureVisible(
                 context,
                 alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
@@ -95,11 +107,11 @@ class _DesktopFocusableActionState extends State<DesktopFocusableAction> {
         },
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: DesktopMetrics.controlRadius,
             border:
                 NavigationBindings.instance.keyboardMode &&
-                    (widget.focusNode ?? _node).hasFocus
-                ? Border.all(color: context.palette.mutedText)
+                    (widget.focusNode ?? _node).hasPrimaryFocus
+                ? Border.all(color: context.palette.text, width: 2)
                 : null,
           ),
           // Foreground decoration keeps focus visible on opaque child surfaces.

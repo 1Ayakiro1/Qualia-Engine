@@ -111,8 +111,11 @@ def validate(path: Path) -> list[dict[str, str]]:
                 "condition": {"true", "false"},
                 "validate": {"valid", "invalid"},
                 "script": {"output", "true", "false", "valid", "invalid"},
+                "headset": {"signal", "level", "movement"},
+                "eegReplay": {"features"},
             }
-            ports[node_id] = ({"input"}, logic_outputs.get(node.get("logicType"), {"output"}))
+            inputs = set() if node.get("logicType") in ("headset", "eegReplay") else {"input"}
+            ports[node_id] = (inputs, logic_outputs.get(node.get("logicType"), {"output"}))
         else:
             module = node.get("module")
             manifest = module.get("manifest", {}) if isinstance(module, dict) else {}

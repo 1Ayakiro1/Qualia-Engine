@@ -378,6 +378,29 @@ class CoreBindings {
   }
 
   Pointer<LslInletHandle> createLslInlet() => _lslCreate();
+
+  late final _correction = _lib
+      .lookupFunction<
+        Int32 Function(
+          Pointer<LslInletHandle>,
+          Pointer<Double>,
+          Pointer<Double>,
+        ),
+        int Function(Pointer<LslInletHandle>, Pointer<Double>, Pointer<Double>)
+      >('bci_lsl_clock_correction');
+
+  (double, double)? lslClockCorrection(Pointer<LslInletHandle> inlet) {
+    if (!_lib.providesSymbol('bci_lsl_clock_correction')) return null;
+    final pair = calloc<Double>(2);
+    try {
+      return _correction(inlet, pair, pair + 1) == 1
+          ? (pair[0], pair[1])
+          : null;
+    } finally {
+      calloc.free(pair);
+    }
+  }
+
   LslStreamDescriptor lslInletInfo(Pointer<LslInletHandle> inlet) =>
       LslStreamDescriptor.fromJson(
         jsonDecode(_lslInfo(inlet).toDartString()) as Map<String, dynamic>,

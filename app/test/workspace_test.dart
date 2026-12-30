@@ -511,7 +511,7 @@ void main() {
               find.byType(DesktopMenuSurface<String>),
             )
             .itemHeight,
-        44,
+        36,
       );
       expect(
         tester.getSize(find.byType(DesktopMenuSurface<String>)).width,
@@ -1205,6 +1205,8 @@ void main() {
       expect(a.headerColor, WorkspaceNodeColor.purple);
       expect(c.headerColor, WorkspaceNodeColor.green);
       await tester.tap(header);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('inspector tab appearance')));
       await tester.pumpAndSettle();
       final field = find.descendant(
         of: find.byType(DesktopSelectField<String>),

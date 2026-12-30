@@ -13,6 +13,8 @@ void fl_native_vsync_set_engine(FlNativeVsync* self,
                                 FlutterEngine engine,
                                 FlutterEngineProcTable* api);
 void fl_native_vsync_request(FlNativeVsync* self, intptr_t baton);
+void fl_native_vsync_present(GtkWidget* widget);
+void fl_native_vsync_configure_input(GtkWidget* widget, gpointer data);
 // Main-thread shutdown, before FlutterEngineShutdown; drains queued batons.
 void fl_native_vsync_shutdown(FlNativeVsync* self);
 // Called after engine shutdown has joined its request-producing threads.

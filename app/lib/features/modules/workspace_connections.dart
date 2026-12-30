@@ -26,19 +26,26 @@ Paint workspaceConnectionPaint(
   return paint;
 }
 
-Path workspaceConnectionPath(Offset from, Offset to) {
+double _bend(Offset from, Offset to) {
   final direction = to.dx >= from.dx ? 1.0 : -1.0;
-  final bend = math.max(60.0, (to.dx - from.dx).abs() * .45);
+  return direction * math.max(60.0, (to.dx - from.dx).abs() * .45);
+}
+
+/// Same cubic as the stroke, evaluated without flattening a Path each frame.
+Offset workspaceConnectionPoint(Offset from, Offset to, double t) {
+  final lerp = t * t * (3 - 2 * t);
+  final offset = 3 * t * (1 - t) * (1 - 2 * t) * _bend(from, to);
+  return Offset(
+    from.dx + (to.dx - from.dx) * lerp + offset,
+    from.dy + (to.dy - from.dy) * lerp,
+  );
+}
+
+Path workspaceConnectionPath(Offset from, Offset to) {
+  final bend = _bend(from, to);
   return Path()
     ..moveTo(from.dx, from.dy)
-    ..cubicTo(
-      from.dx + direction * bend,
-      from.dy,
-      to.dx - direction * bend,
-      to.dy,
-      to.dx,
-      to.dy,
-    );
+    ..cubicTo(from.dx + bend, from.dy, to.dx - bend, to.dy, to.dx, to.dy);
 }
 
 void paintWorkspaceConnection(
@@ -59,13 +66,17 @@ class WorkspaceConnectionsPainter extends CustomPainter {
     required this.nodes,
     required this.links,
     required this.neutral,
+    this.dragOffset,
+    this.dragIds = const {},
     this.pendingNode,
     this.pendingPort,
     this.pendingOutput = false,
     this.wireEnd,
     this.dimmedModuleIds = const {},
     this.dimmedNodeIds = const {},
-  });
+  }) : super(repaint: dragOffset);
+  final ValueNotifier<Offset>? dragOffset;
+  final Set<String> dragIds;
   final List<WorkspaceNode> nodes;
   final List<WorkspaceLink> links;
   final Color neutral;
@@ -76,33 +87,37 @@ class WorkspaceConnectionsPainter extends CustomPainter {
   final Set<String> dimmedModuleIds;
   final Set<String> dimmedNodeIds;
 
+  Offset endpoint(WorkspaceNode node, String port, bool output) =>
+      node.portPosition(port, output) +
+      (dragIds.contains(node.id)
+          ? dragOffset?.value ?? Offset.zero
+          : Offset.zero);
+
+  bool dimmed(WorkspaceNode node) =>
+      dimmedNodeIds.contains(node.id) ||
+      dimmedModuleIds.contains(node.module.id) ||
+      node.settings['enabled'] == false;
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (links.isEmpty && pendingNode == null) return;
     final byId = {for (final node in nodes) node.id: node};
     for (final link in links) {
       final source = byId[link.source];
       final target = byId[link.target];
       if (source == null || target == null) continue;
-      final dimmed =
-          dimmedNodeIds.contains(source.id) ||
-          dimmedNodeIds.contains(target.id) ||
-          dimmedModuleIds.contains(source.module.id) ||
-          dimmedModuleIds.contains(target.module.id);
+      final alpha = dimmed(source) || dimmed(target) ? 70 : 255;
       paintWorkspaceConnection(
         canvas,
-        source.portPosition(link.output, true),
-        target.portPosition(link.input, false),
-        (source.portColor(link.output, true).tint ?? neutral).withAlpha(
-          dimmed ? 70 : 255,
-        ),
-        (target.portColor(link.input, false).tint ?? neutral).withAlpha(
-          dimmed ? 70 : 255,
-        ),
+        endpoint(source, link.output, true),
+        endpoint(target, link.input, false),
+        (source.portColor(link.output, true).tint ?? neutral).withAlpha(alpha),
+        (target.portColor(link.input, false).tint ?? neutral).withAlpha(alpha),
       );
     }
     final node = byId[pendingNode];
     if (node != null && pendingPort != null && wireEnd != null) {
-      final port = node.portPosition(pendingPort!, pendingOutput);
+      final port = endpoint(node, pendingPort!, pendingOutput);
       final tint = node.portColor(pendingPort!, pendingOutput).tint ?? neutral;
       paintWorkspaceConnection(
         canvas,
@@ -117,6 +132,8 @@ class WorkspaceConnectionsPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant WorkspaceConnectionsPainter oldDelegate) =>
       oldDelegate.nodes != nodes ||
+      oldDelegate.dragIds != dragIds ||
+      oldDelegate.dragOffset != dragOffset ||
       oldDelegate.links != links ||
       oldDelegate.neutral != neutral ||
       oldDelegate.pendingNode != pendingNode ||

@@ -10,15 +10,27 @@ class WorkspaceNodeLayer extends StatelessWidget {
   const WorkspaceNodeLayer({
     super.key,
     required this.nodes,
+    required this.marqueeHits,
     required this.builder,
   });
 
   final List<WorkspaceNode> nodes;
+  final Map<String, ValueNotifier<bool>> marqueeHits;
   final Widget Function(BuildContext context, WorkspaceNode node) builder;
 
   @override
   Widget build(BuildContext context) => Stack(
     clipBehavior: Clip.none,
-    children: [for (final node in nodes) builder(context, node)],
+    children: [
+      for (final node in nodes)
+        if (marqueeHits[node.id] case final hit?)
+          ValueListenableBuilder<bool>(
+            key: ValueKey(node.id),
+            valueListenable: hit,
+            builder: (context, _, _) => builder(context, node),
+          )
+        else
+          KeyedSubtree(key: ValueKey(node.id), child: builder(context, node)),
+    ],
   );
 }

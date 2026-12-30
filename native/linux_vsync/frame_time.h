@@ -4,6 +4,21 @@
 #include <cstdint>
 
 namespace qualia {
+// GTK 3 can keep reporting its 60 Hz fallback on a faster Wayland output.
+// GdkMonitor reports millihertz. Prefer actual frame callbacks when possible.
+inline int64_t monitor_period(int64_t gtk_interval, int refresh_mhz) {
+  if (refresh_mhz <= 60000 || refresh_mhz > 1000000 ||
+      (gtk_interval > 0 && (gtk_interval < 16660 || gtk_interval > 16670))) {
+    return 0;
+  }
+  return (1000000000LL + refresh_mhz / 2) / refresh_mhz;
+}
+
+inline int64_t next_frame(int64_t now, int64_t previous, int64_t period) {
+  if (previous <= 0 || now - previous > period * 2) return now;
+  return previous + period > now ? previous + period : now;
+}
+
 struct FrameTime {
   uint64_t start;
   uint64_t target;

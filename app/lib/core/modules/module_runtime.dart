@@ -8,6 +8,7 @@ import 'module_registry.dart';
 import 'port_schema.dart';
 import 'module_protocol.dart';
 import '../logic/logic_blocks.dart';
+import '../runtime/headset_signal.dart';
 
 typedef RuntimeUpdate = void Function(
   String node,
@@ -15,11 +16,16 @@ typedef RuntimeUpdate = void Function(
   Map<String, dynamic> values,
 );
 
+/// An accepted host dispatch, not an acknowledgement from a process. The
+/// animation receives only the route, never a copy of the signal payload.
+typedef WorkspaceTransfer = ({String project, WorkspaceLink link, int depth});
+
 /// One supervised language-neutral process per module node, not a plugin in the
 /// engine. Windows are views only; this host owns execution and port routing.
 class ModuleRuntime {
   ModuleRuntime({
     required this.onUpdate,
+    this.onTransfer,
     LocalModuleStore? store,
     Future<Process> Function(String, String)? launch,
     this.launchPackaged,
@@ -29,6 +35,7 @@ class ModuleRuntime {
            ((executable, directory) =>
                Process.start(executable, [], workingDirectory: directory));
   final RuntimeUpdate onUpdate;
+  final void Function(WorkspaceTransfer)? onTransfer;
   final LocalModuleStore store;
   final Future<Process> Function(String, String) launch;
   final Future<Process> Function(ModuleLaunchCommand)? launchPackaged;
@@ -351,6 +358,29 @@ class ModuleRuntime {
     }
   }
 
+  void routeHeadset(String project, Object connection, HeadsetPacket packet) {
+    if (_disposed || project != _project) return;
+    for (final node in _nodes) {
+      if (!node.isHeadset ||
+          node.settings['enabled'] == false ||
+          node.headsetBinding != (project: project, connection: connection)) {
+        continue;
+      }
+      for (final port in node.outputs) {
+        if (!_links.any((l) => l.source == node.id && l.output == port)) {
+          continue;
+        }
+        final value = switch (port) {
+          'signal' => packet.signal,
+          'level' => packet.level,
+          'movement' => packet.movement,
+          _ => null,
+        };
+        if (value != null) routeOutput(node.id, port, value, 32);
+      }
+    }
+  }
+
   /// A bounded, iterative graph dispatcher shared by processes and logic nodes.
   /// Internal API: [id] is host-bound instance identity, never a module-supplied
   /// destination. Recipients are selected exclusively from this workspace's
@@ -366,6 +396,7 @@ class ModuleRuntime {
       if (remaining <= 0) continue;
       final sourceNode = _nodes.where((node) => node.id == source).firstOrNull;
       if (sourceNode == null ||
+          sourceNode.settings['enabled'] == false ||
           !sourceNode.outputs.contains(output) ||
           !_acceptsType(sourceNode.portType(output, true), payload)) {
         continue;
@@ -406,6 +437,7 @@ class ModuleRuntime {
             onUpdate(node.id, 'running', {
               'lastInput': payload,
               'lastOutput': emitted.isEmpty ? null : emitted.last.value,
+              'lastPort': emitted.lastOrNull?.port,
             });
             for (final emission in emitted) {
               if (node.outputs.contains(emission.port) && queue.length < 512) {
@@ -419,6 +451,7 @@ class ModuleRuntime {
             }
           } catch (error) {
             onUpdate(node.id, 'logic error: $error', {});
+            continue;
           }
         } else {
           final target = _instances[node.id];
@@ -429,13 +462,19 @@ class ModuleRuntime {
                   .contains(link.input)) {
             continue;
           }
-          target.send({
+          final queued = target.send({
             'type': 'input',
             'port': link.input,
             'value': payload,
             'hops': remaining - 1,
           });
+          if (!queued) continue;
         }
+        onTransfer?.call((
+          project: _project,
+          link: link,
+          depth: hops - remaining,
+        ));
       }
     }
   }
@@ -531,16 +570,16 @@ class _Instance {
     return '$reason: $tail';
   }
 
-  void send(Map<String, dynamic> message) {
-    if (stopped || process == null) return;
+  bool send(Map<String, dynamic> message) {
+    if (stopped || process == null) return false;
     final frame = '${jsonEncode(message)}\n';
     if (utf8.encode(frame).length > ModuleProtocol.maxFrameBytes + 1) {
       onFailure('outgoing frame too large');
-      return;
+      return false;
     }
     if (pending >= ModuleProtocol.maxQueuedFrames) {
       onFailure('write queue exceeded');
-      return;
+      return false;
     }
     pending++;
     writes = writes.then((_) async {
@@ -556,6 +595,7 @@ class _Instance {
         pending--;
       }
     });
+    return true;
   }
 
   void stop() {

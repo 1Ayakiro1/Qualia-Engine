@@ -138,6 +138,8 @@ BCI_API void bci_lsl_destroy(bci_lsl* inlet);
 BCI_API int bci_lsl_open_source(bci_lsl* inlet, const char* source_id,
                                 double timeout_seconds);
 BCI_API void bci_lsl_close(bci_lsl* inlet);
+/// Returns 1 if an offset to local LSL time and uncertainty (seconds) are available.
+BCI_API int bci_lsl_clock_correction(bci_lsl* inlet, double* offset, double* uncertainty);
 BCI_API int bci_lsl_pull(bci_lsl* inlet, float* destination, int max_samples,
                          double timeout_seconds, int* channels,
                          double* timestamp_seconds);

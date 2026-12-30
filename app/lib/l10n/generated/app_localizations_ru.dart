@@ -10,6 +10,181 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get headset => 'Нейроинтерфейс';
+
+  @override
+  String get eegReplay => 'Воспроизведение ЭЭГ';
+
+  @override
+  String get eegReplayHelp =>
+      'Суммарная мощность в диапазоне 8–12 Гц на левой и правой парах электродов принята за 100%. В каждом пакете — доли за одну секунду ЭЭГ, шаг — 0,5 с. Схема выбирает ветку с большей долей, а не определяет движение руки.';
+
+  @override
+  String get visualWorkDescription =>
+      'Повтор записи ЭЭГ · Сравните доли мощности 8–12 Гц слева и справа и проследите за передачей данных в скрипт выбранной ветки.';
+
+  @override
+  String get headsetSetup => 'Настроить гарнитуру';
+
+  @override
+  String get headsetChoose => 'Выберите гарнитуру';
+
+  @override
+  String get headsetWaiting => 'Ждём первые отсчёты…';
+
+  @override
+  String get headsetLost =>
+      'Поток прервался. Проверьте источник и при необходимости подключитесь заново.';
+
+  @override
+  String get headsetStorage =>
+      'Не удалось прочитать или сохранить профиль. Настройки действуют для текущего подключения.';
+
+  @override
+  String get headsetDisconnect => 'Отключить';
+
+  @override
+  String get headsetBind => 'Использовать этот источник';
+
+  @override
+  String get headsetConnectInput => 'Подключить ко входу';
+
+  @override
+  String get headsetUnbind => 'Отвязать источник';
+
+  @override
+  String get headsetAdd => 'Добавить на канвас';
+
+  @override
+  String get headsetPorts =>
+      'Соедините signal с объектным входом, level с числовым входом (RMS), а после калибровки можно подключить movement к числовому входу.';
+
+  @override
+  String get headsetChannels => 'Электроды';
+
+  @override
+  String get headsetLabels =>
+      'Названия каналов по порядку в потоке, через запятую';
+
+  @override
+  String get headsetEditLabels => 'Разметить каналы';
+
+  @override
+  String get headsetLabelsError =>
+      'Укажите уникальное название для каждого канала, до 16 символов.';
+
+  @override
+  String get headsetAll => 'Выбрать все';
+
+  @override
+  String get headsetGain => 'Чувствительность';
+
+  @override
+  String get headsetAverage => 'Вычитать среднее по каналам';
+
+  @override
+  String get headsetSync => 'Синхронизация с локальными часами LSL';
+
+  @override
+  String get headsetTolerance => 'Допустимая погрешность';
+
+  @override
+  String get headsetOffset => 'Сдвиг меток времени';
+
+  @override
+  String get headsetClock => 'Поправка LSL / погрешность';
+
+  @override
+  String get headsetUnlocked =>
+      'Ждём синхронизации часов. Выдача данных приостановлена. Проверьте допуск или отключите синхронизацию.';
+
+  @override
+  String get headsetSave => 'Применить настройки';
+
+  @override
+  String get headsetReset => 'Сбросить настройки';
+
+  @override
+  String get headsetRecalibrate =>
+      'Изменение электродов, опорного сигнала или усиления сбросит профиль движения.';
+
+  @override
+  String get calibration => 'Калибровка';
+
+  @override
+  String get trialTitle => 'Воображаемое движение';
+
+  @override
+  String get trialIntro =>
+      'Держите руки неподвижно. По подсказке расслабляйтесь или представляйте, как сжимаете кулак. Четыре пары заданий займут 32 секунды. Оставайтесь на этой вкладке.';
+
+  @override
+  String get trialDemo =>
+      'Симулятор: можно отрепетировать задания. Сгенерированный сигнал не зависит от воображаемого движения.';
+
+  @override
+  String get trialRate => 'Для калибровки нужна частота от 32 Гц.';
+
+  @override
+  String get trialStart => 'Начать пробу';
+
+  @override
+  String get trialStop => 'Остановить пробу';
+
+  @override
+  String get trialLeft => 'Левая рука';
+
+  @override
+  String get trialRight => 'Правая рука';
+
+  @override
+  String get trialRest => 'Расслабьте руки';
+
+  @override
+  String get trialImagine => 'Представьте, как сжимаете кулак';
+
+  @override
+  String get trialInterrupted =>
+      'Сигнал изменился или прервался. Начните пробу заново.';
+
+  @override
+  String get trialResult => 'Верно распознано фаз на отложенных парах';
+
+  @override
+  String get trialWeak =>
+      'Покой и движение слабо различимы. Проверьте выбор электродов и повторите пробу.';
+
+  @override
+  String get trialApply => 'Применить к выходу movement';
+
+  @override
+  String get trialClear => 'Сбросить калибровку';
+
+  @override
+  String get trialActive => 'Профиль движения активен';
+
+  @override
+  String get tabNext => 'Следующая вкладка';
+
+  @override
+  String get tabPrevious => 'Предыдущая вкладка';
+
+  @override
+  String get tabClose => 'Закрыть активную вкладку';
+
+  @override
+  String get tabCreate => 'Выбрать новую вкладку';
+
+  @override
+  String get focusCanvas => 'Перейти на канвас';
+
+  @override
+  String get resizePane => 'Изменить ширину панели стрелками влево и вправо';
+
+  @override
+  String get headsetShortcut => 'Добавить нейроинтерфейс';
+
+  @override
   String get renderPerformance => 'Производительность';
 
   @override
@@ -109,6 +284,24 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get workspaceObjectVisible => 'Видимость на канвасе';
+
+  @override
+  String get inspectorVisible => 'На холсте';
+
+  @override
+  String get inspectorCanvas => 'Размер холста';
+
+  @override
+  String get inspectorWidth => 'Ширина';
+
+  @override
+  String get inspectorHeight => 'Высота';
+
+  @override
+  String get inspectorApply => 'Применить';
+
+  @override
+  String get inspectorLimits => 'От 2 000 до 100 000 пикселей по каждой оси';
 
   @override
   String get workspaceObjectGeometry => 'Положение и размер';
@@ -337,7 +530,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get workspacesTitle => 'Воркспейсы';
 
   @override
-  String get workspaceManager => 'Менеджер рабочих зон';
+  String get workspaceManager => 'Менеджер воркспейсов';
 
   @override
   String get workspaceCreate => 'Новый воркспейс';
@@ -354,7 +547,16 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get workspaceImport => 'Импорт воркспейса';
+  String get workspaceImportFile => 'Импорт из файла';
+
+  @override
+  String get workspaceImportFolder => 'Импорт из папки';
+
+  @override
+  String get workspaceExportFolder => 'Экспорт в папку';
+
+  @override
+  String get workspaceCurrent => 'Текущий';
 
   @override
   String get workspaceExport => 'Экспорт / поделиться';
@@ -417,10 +619,38 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get navigationEditableHint =>
-      'Нажмите на сочетание для изменения, затем «Сохранить» или Ctrl+Enter. Изменения сохраняются и действуют в интерфейсе и меню. Esc отменяет ввод; сброс возвращает исходные сочетания.';
+      'Выберите команду, чтобы изменить сочетание.';
 
   @override
-  String get navigationReset => 'Сбросить сочетания';
+  String get navigationSearch => 'Поиск по команде или сочетанию';
+
+  @override
+  String get navigationChanged => 'Изменённые';
+
+  @override
+  String get navigationNoResults =>
+      'Команды не найдены. Проверьте название или сочетание.';
+
+  @override
+  String get navigationNoChanges => 'Все сочетания по умолчанию.';
+
+  @override
+  String get navigationReset => 'Сбросить все';
+
+  @override
+  String get navigationRestore => 'Вернуть исходное сочетание';
+
+  @override
+  String get navigationResetQuestion =>
+      'Вернуть исходные сочетания для всех команд?';
+
+  @override
+  String get navigationCaptureHint => 'Ctrl+Enter: сохранить · Esc: отменить';
+
+  @override
+  String navigationInUse(String command) {
+    return 'Занято командой «$command»';
+  }
 
   @override
   String get navigationConflict =>
@@ -1672,7 +1902,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get textMMBDragToPanWheelToZoom305 =>
-      'СКМ / перетаскивание — панорама · колесо — масштаб · F — показать всё';
+      'СКМ — панорама · Ctrl + колесо — масштаб · F — показать всё';
 
   @override
   String get textSelectAnOppositePortEscToCancel306 =>

@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 
@@ -125,7 +126,7 @@ class EntityWorkspace extends StatelessWidget {
                   child: Text(
                     selected.name,
                     style: const TextStyle(
-                      fontSize: 23,
+                      fontSize: DesktopMetrics.pageTitle,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -223,7 +224,7 @@ class _EntityScreenState extends State<EntityScreen> {
                               context.l10n.textENTITY423,
                               style: TextStyle(
                                 color: context.palette.mutedText,
-                                fontSize: 11,
+                                fontSize: DesktopMetrics.caption,
                                 letterSpacing: 1.2,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -315,7 +316,7 @@ class _EntityScreenState extends State<EntityScreen> {
                                     child: Text(
                                       entity.name,
                                       style: const TextStyle(
-                                        fontSize: 23,
+                                        fontSize: DesktopMetrics.pageTitle,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -425,7 +426,7 @@ class _EntityItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: context.palette.mutedText,
-                      fontSize: 10,
+                      fontSize: DesktopMetrics.caption,
                     ),
                   ),
                 ],

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:bci_engine/core/logic/logic_blocks.dart';
 import 'package:bci_engine/core/modules/module_registry.dart';
 import 'package:bci_engine/core/theme/app_palette.dart';
 import 'package:bci_engine/core/theme/app_theme.dart';
@@ -277,15 +278,40 @@ void main() {
           target: 'target',
           input: 'input',
         );
+        final junction = WorkspaceNode(
+          id: 'junction',
+          module: LogicBlocks.module(LogicBlockType.junction),
+          kind: WorkspaceNodeKind.logic,
+          logicType: LogicBlockType.junction,
+          headerColor: WorkspaceNodeColor.blue,
+          width: 28,
+          position: const Offset(336, 55),
+        );
         Future<Color> sample(
           int x, {
+          bool split = false,
           Set<String> dimmedNodes = const {},
           Set<String> dimmedModules = const {},
         }) async {
           final recorder = ui.PictureRecorder();
           WorkspaceConnectionsPainter(
-            nodes: [source, target],
-            links: [link],
+            nodes: [source, if (split) junction, target],
+            links: split
+                ? const [
+                    WorkspaceLink(
+                      source: 'source',
+                      output: 'output',
+                      target: 'junction',
+                      input: 'input',
+                    ),
+                    WorkspaceLink(
+                      source: 'junction',
+                      output: 'output',
+                      target: 'target',
+                      input: 'input',
+                    ),
+                  ]
+                : [link],
             neutral: neutral,
             dimmedNodeIds: dimmedNodes,
             dimmedModuleIds: dimmedModules,
@@ -339,6 +365,9 @@ void main() {
         near(await sample(350), WorkspaceNodeColor.orange.tint!);
         target.inputColors.clear();
         near(await sample(399), neutral);
+        near(await sample(348, split: true), WorkspaceNodeColor.blue.tint!);
+        near(await sample(352, split: true), WorkspaceNodeColor.blue.tint!);
+        near(await sample(399, split: true), neutral);
         expect(
           workspaceConnectionPaint(
             const Offset(10, 10),
@@ -456,6 +485,7 @@ void main() {
         'Name',
         'Value type',
         'Color',
+        'Disconnect ports',
       ]);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: const Offset(10, 10));
@@ -502,6 +532,14 @@ void main() {
           image.dispose();
         });
       }
+      await menu();
+      await tester.tap(find.text('Disconnect ports'));
+      await tester.pumpAndSettle();
+      expect(container.read(workspaceProvider).links, isEmpty);
+      await menu();
+      expect(find.text('Disconnect ports'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
     },
   );
 }

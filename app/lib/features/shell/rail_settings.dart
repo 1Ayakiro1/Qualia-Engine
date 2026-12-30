@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 
@@ -20,6 +21,7 @@ import '../modules/module_ui.dart';
 import '../common/widgets.dart';
 import '../common/desktop_scroll.dart';
 import '../common/desktop_menu.dart';
+import '../common/navigation_bindings.dart';
 
 class RailConfiguration {
   const RailConfiguration({
@@ -28,6 +30,8 @@ class RailConfiguration {
       SectionId.profile,
       SectionId.extensions,
       SectionId.modules,
+      SectionId.devices,
+      SectionId.calibration,
       SectionId.entity,
       SectionId.bugReport,
       SectionId.settings,
@@ -66,6 +70,8 @@ final defaultRailOrder = [
     SectionId.profile,
     SectionId.extensions,
     SectionId.modules,
+    SectionId.devices,
+    SectionId.calibration,
     SectionId.entity,
     SectionId.bugReport,
     ...SectionId.values.where((id) => id != SectionId.settings),
@@ -92,9 +98,15 @@ class RailController extends Notifier<RailConfiguration> {
       final json = jsonDecode(raw) as Map<String, dynamic>;
       state = RailConfiguration(
         visible: json['visible'] != false,
-        sections: SectionId.values
-            .where((id) => (json['sections'] as List).contains(id.name))
-            .toSet(),
+        sections: {
+          ...SectionId.values
+              .where((id) => (json['sections'] as List).contains(id.name))
+              .toSet(),
+          if (json['headsetSections'] != true) ...{
+            SectionId.devices,
+            SectionId.calibration,
+          },
+        },
         extensions: Set<String>.from(json['extensions'] as List? ?? []),
         order: List<String>.from(json['order'] as List? ?? []),
         bottom: Set<String>.from(json['bottom'] as List? ?? []),
@@ -110,6 +122,7 @@ class RailController extends Notifier<RailConfiguration> {
       // Read after await so overlapping edits cannot persist stale ordering.
       final raw = jsonEncode({
         'visible': state.visible,
+        'headsetSections': true,
         'sections': state.sections.map((id) => id.name).toList(),
         'extensions': state.extensions.toList(),
         'order': state.order,
@@ -290,7 +303,9 @@ class _RailCustomizerState extends ConsumerState<RailCustomizer> {
     final byKey = {for (final entry in entries) entry.id: entry};
     final keys = config.orderedKeys.where(byKey.containsKey).toList();
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
+      bindings: NavigationBindings.instance.callbacks({
+        NavigationAction.dismiss: onClose,
+      }),
       child: FocusScope(
         key: _surface,
         autofocus: true,
@@ -326,8 +341,8 @@ class _RailCustomizerState extends ConsumerState<RailCustomizer> {
                           DesktopIconButton(
                             icon: AppIcons.check,
                             tooltip: context.l10n.textDone229,
-                            size: 36,
-                            iconSize: 19,
+                            size: DesktopMetrics.control,
+                            iconSize: DesktopMetrics.icon,
                             onPressed: onClose,
                           ),
                           const SizedBox(height: 4),
@@ -421,7 +436,7 @@ class _RailCustomizerState extends ConsumerState<RailCustomizer> {
                                     child: Text(
                                       context.l10n.textRailSettings129,
                                       style: const TextStyle(
-                                        fontSize: 14,
+                                        fontSize: DesktopMetrics.body,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -440,7 +455,7 @@ class _RailCustomizerState extends ConsumerState<RailCustomizer> {
                               child: Text(
                                 context.l10n.railDragHint,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: DesktopMetrics.secondary,
                                   height: 1.4,
                                   color: context.palette.mutedText,
                                 ),
@@ -464,7 +479,7 @@ class _RailCustomizerState extends ConsumerState<RailCustomizer> {
                                     child: Text(
                                       context.l10n.railUnusedItems,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: DesktopMetrics.secondary,
                                         color: context.palette.mutedText,
                                       ),
                                     ),
@@ -494,7 +509,7 @@ class _RailCustomizerState extends ConsumerState<RailCustomizer> {
                                     child: Text(
                                       context.l10n.railUsedItems,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: DesktopMetrics.secondary,
                                         color: context.palette.mutedText,
                                       ),
                                     ),
@@ -538,7 +553,9 @@ class _RailCustomizerState extends ConsumerState<RailCustomizer> {
                                       Expanded(
                                         child: Text(
                                           context.l10n.textShowRail223,
-                                          style: const TextStyle(fontSize: 14),
+                                          style: const TextStyle(
+                                            fontSize: DesktopMetrics.body,
+                                          ),
                                         ),
                                       ),
                                       Icon(
@@ -559,7 +576,7 @@ class _RailCustomizerState extends ConsumerState<RailCustomizer> {
                                     .l10n
                                     .textChangesAreSavedAutomatically228,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: DesktopMetrics.secondary,
                                   color: context.palette.mutedText,
                                 ),
                               ),
@@ -591,7 +608,7 @@ class _RailCustomizerState extends ConsumerState<RailCustomizer> {
                                 scale: 1 - t * .25,
                                 child: Material(
                                   color: context.palette.hover,
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: DesktopMetrics.controlRadius,
                                   child: Icon(
                                     _flying!.icon,
                                     size: 20,
@@ -723,7 +740,7 @@ class _RailEditListState extends State<_RailEditList> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: context.palette.hover,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: DesktopMetrics.controlRadius,
                     ),
                   ),
                 ),
@@ -834,7 +851,7 @@ class _RailDragItem extends StatelessWidget {
                     Expanded(
                       child: Text(
                         entry.label,
-                        style: const TextStyle(fontSize: 14),
+                        style: const TextStyle(fontSize: DesktopMetrics.body),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -845,8 +862,8 @@ class _RailDragItem extends StatelessWidget {
                             ? context.l10n.railPinTop
                             : context.l10n.railPinBottom,
                         onPressed: onPin,
-                        size: 28,
-                        iconSize: 16,
+                        size: DesktopMetrics.inline,
+                        iconSize: DesktopMetrics.smallIcon,
                       ),
                     Icon(
                       enabled ? AppIcons.check : AppIcons.add,
@@ -940,7 +957,7 @@ class _RailDragFeedbackState extends State<_RailDragFeedback>
     child: Material(
       color: context.palette.panel,
       elevation: 8,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: DesktopMetrics.controlRadius,
       child: SizedBox(
         width: 40,
         height: 40,
@@ -993,7 +1010,10 @@ class _ExtensionRailPageState extends State<ExtensionRailPage> {
             const SizedBox(width: 10),
             Text(
               widget.module.displayName(context),
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: DesktopMetrics.heading,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),

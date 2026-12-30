@@ -20,6 +20,7 @@ using InfoDouble = double (*)(StreamInfo);
 using OpenInlet = Inlet (*)(StreamInfo, int, int, int);
 using OpenStream = void (*)(Inlet, double, int*);
 using CloseInlet = void (*)(Inlet);
+using TimeCorrection = double (*)(Inlet, double*, double*, double, int*);
 using PullFloat = unsigned long (*)(Inlet, float*, double*, unsigned long,
                                     unsigned long, double, int*);
 using DestroyInfo = void (*)(StreamInfo);
@@ -52,6 +53,7 @@ struct LslInlet::Api {
   OpenInlet open = nullptr;
   OpenStream open_stream = nullptr;
   CloseInlet close = nullptr;
+  TimeCorrection correction = nullptr;
   PullFloat pull = nullptr;
   DestroyInfo destroy_info = nullptr;
 
@@ -88,6 +90,8 @@ struct LslInlet::Api {
     LSL_SYMBOL(pull, PullFloat, "lsl_pull_chunk_f");
     LSL_SYMBOL(destroy_info, DestroyInfo, "lsl_destroy_streaminfo");
 #undef LSL_SYMBOL
+    api->correction = reinterpret_cast<TimeCorrection>(
+        symbol(api->library, "lsl_time_correction_ex"));
     return api;
   }
 };
@@ -147,6 +151,18 @@ bool LslInlet::open(const LslStreamInfo& stream, double timeout_seconds) {
 void LslInlet::close() {
   if (inlet_ && api_) api_->close(inlet_);
   inlet_ = nullptr;
+}
+
+bool LslInlet::clock_correction(double* offset, double* uncertainty) {
+  if (!inlet_ || !api_->correction || !offset || !uncertainty) return false;
+  double remote = 0, spread = 0;
+  int error = 0;
+  const double value = api_->correction(inlet_, &remote, &spread, 0.0, &error);
+  if (error || !std::isfinite(value) || !std::isfinite(spread) || spread < 0)
+    return false;
+  *offset = value;
+  *uncertainty = spread;
+  return true;
 }
 
 int LslInlet::pull(float* destination, int max_samples, double timeout_seconds,

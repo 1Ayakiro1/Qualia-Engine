@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 
@@ -33,7 +34,7 @@ class DashboardScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: context.palette.panel,
-              borderRadius: BorderRadius.circular(17),
+              borderRadius: DesktopMetrics.panelRadius,
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -45,7 +46,7 @@ class DashboardScreen extends ConsumerWidget {
                       'NerveGears Engine',
                       style: theme.textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: DesktopMetrics.tight),
                     Text(
                       context.l10n.textInterfaceUpdatedWorkspaceReady236,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -73,7 +74,7 @@ class DashboardScreen extends ConsumerWidget {
                             height: 42,
                             decoration: BoxDecoration(
                               color: theme.colorScheme.primary.withAlpha(35),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: DesktopMetrics.panelRadius,
                             ),
                             child: Icon(
                               AppIcons.sparkles,
@@ -97,7 +98,7 @@ class DashboardScreen extends ConsumerWidget {
                       height: 42,
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primary.withAlpha(35),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: DesktopMetrics.panelRadius,
                       ),
                       child: Icon(
                         AppIcons.sparkles,
@@ -182,14 +183,14 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: DesktopMetrics.gap),
             Text(
               context.l10n.simulatorNotice,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: DesktopMetrics.gap),
           ],
         ),
         InfoCard(

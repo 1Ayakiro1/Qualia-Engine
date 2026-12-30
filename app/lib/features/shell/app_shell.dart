@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 import '../../l10n/module_strings.dart';
@@ -22,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/constants/app_info.dart';
+import '../../core/logic/logic_blocks.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/logging/debug_terminal_launcher.dart';
 import '../../core/modules/module_registry.dart';
@@ -56,6 +58,7 @@ import '../profile/profile_screen.dart';
 import '../settings/settings_screen.dart';
 import '../settings/keyboard_shortcuts_panel.dart';
 import '../spectrogram/spectrogram_screen.dart';
+import '../devices/calibration_screen.dart';
 import 'layout_model.dart';
 import 'nav_registry.dart';
 import 'rail_settings.dart';
@@ -65,7 +68,9 @@ IconData _sectionIcon(SectionId id) {
     case SectionId.dashboard:
       return AppIcons.grid;
     case SectionId.devices:
-      return AppIcons.usb;
+      return AppIcons.brain;
+    case SectionId.calibration:
+      return AppIcons.heartbeat;
     case SectionId.session:
       return AppIcons.record;
     case SectionId.pipeline:
@@ -100,7 +105,14 @@ final Object _globalSearchTapRegionGroup = Object();
 /// Desktop IDE-like shell. Navigation is deliberately split into a compact
 /// activity rail and an Explorer pane so the work area stays uncluttered.
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key, this.onOpenDebugTerminal});
+  const AppShell({
+    super.key,
+    this.onOpenDebugTerminal,
+    required this.scale,
+    required this.onScaleChanged,
+  });
+  final double scale;
+  final ValueChanged<double> onScaleChanged;
 
   final VoidCallback? onOpenDebugTerminal;
 
@@ -111,6 +123,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> with WindowListener {
   final FocusNode _shellFocusNode = FocusNode(
     debugLabel: 'app shell shortcuts',
+    skipTraversal: true,
   );
   bool terminalOpen = true;
   bool _explorerVisible = true;
@@ -125,6 +138,7 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
   bool _windowFullScreen = false;
   bool _canvasFullscreen = false;
   final _workspaceBodyKey = GlobalKey();
+  final _searchKey = GlobalKey<_GlobalSearchState>();
   final _workspaceCanvasController = WorkspaceCanvasController();
   final List<NavSection> _openTabs = <NavSection>[];
   SectionId? _activeTab;
@@ -177,7 +191,6 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
     final action = await showDesktopMenu<String>(
       context: context,
       position: position,
-      scale: _visualScale,
       width: 250,
       entries: [
         DesktopMenuEntry(value: 'delete', label: context.l10n.moduleDelete),
@@ -270,7 +283,6 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
     final action = await showDesktopMenu<String>(
       context: context,
       position: position,
-      scale: _visualScale,
       width: 260,
       entries: [
         DesktopMenuEntry(value: 'select', label: context.l10n.textOpen309),
@@ -503,19 +515,14 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
 
   List<NeuralEntity> _entities = List<NeuralEntity>.of(kNeuralEntities);
 
-  /// User-facing scale. The shell deliberately renders at a 120% base density
-  /// while keeping this preference at the familiar 100% default.
-  double uiScale = 1.0;
+  double get uiScale => widget.scale;
   ShellLayoutConfig layout = const ShellLayoutConfig.defaults();
 
   static const double _minScale = 0.8;
   static const double _maxScale = 1.5;
-  static const double _baseScale = 1.2;
   static const double _scaleStep = 0.1;
   static const double _minExplorerWidth = 180;
   static const double _maxExplorerWidth = 520;
-
-  double get _visualScale => uiScale * _baseScale;
 
   bool get _windowUsesFullBounds => _windowMaximized || _windowFullScreen;
 
@@ -547,6 +554,9 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
     final initial = kNavSections.firstWhere((s) => s.id == SectionId.modules);
     _openTabs.add(initial);
     _activeTab = initial.id;
+    ref.listenManual(navSectionProvider, (_, section) {
+      if (section != _activeTab && _activeTab != null) _openTab(section);
+    });
   }
 
   @override
@@ -559,7 +569,11 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
 
   void _restoreShellFocus() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _shellFocusNode.requestFocus();
+      if (mounted &&
+          !_shellFocusNode.hasFocus &&
+          ModalRoute.isCurrentOf(context) == true) {
+        _shellFocusNode.requestFocus();
+      }
     });
   }
 
@@ -684,9 +698,11 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
     final target = _tabDescriptor(id);
     final bool created = !_openTabs.any((tab) => tab.id == id);
     setState(() {
+      _railExtensionId = null;
       if (created) _openTabs.add(target);
       _activeTab = id;
     });
+    _restoreShellFocus();
     if (created) {
       logI(LogSource.shell, 'таб открыт: ${target.label}');
     }
@@ -705,36 +721,63 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
       }
     });
     final next = _activeTab;
-    ref.read(navSectionProvider.notifier).select(next ?? SectionId.dashboard);
+    if (next == null) {
+      ref.read(navSectionProvider.notifier).select(SectionId.dashboard);
+    } else {
+      _selectSection(next, ref.read(appModeProvider));
+    }
+    _restoreShellFocus();
+  }
+
+  void _cycleTab(int delta) {
+    if (_openTabs.isEmpty) return;
+    final index = _openTabs.indexWhere((tab) => tab.id == _activeTab);
+    _selectSection(
+      _openTabs[(index + delta) % _openTabs.length].id,
+      ref.read(appModeProvider),
+    );
+  }
+
+  void _withCanvas(void Function(WorkspaceCanvasController) action) {
+    if (_activeTab == SectionId.modules && _railExtensionId == null) {
+      action(_workspaceCanvasController);
+      return;
+    }
+    _selectSection(SectionId.modules, ref.read(appModeProvider));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _activeTab == SectionId.modules) {
+        action(_workspaceCanvasController);
+      }
+    });
+  }
+
+  void _quickSearch() {
+    if (_searchKey.currentState == null && _canvasFullscreen) {
+      setState(() => _canvasFullscreen = false);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _searchKey.currentState?.open(),
+      );
+    } else {
+      _searchKey.currentState?.open();
+    }
   }
 
   void _returnToApp() {
-    ref.read(navSectionProvider.notifier).select(SectionId.modules);
-    _openTab(SectionId.modules);
+    _selectSection(SectionId.modules, ref.read(appModeProvider));
   }
 
   void _selectSection(SectionId id, AppMode mode) {
     _railExtensionId = null;
     if (id == SectionId.settings) settingsItem = 'General';
-    if (id == SectionId.profile) {
-      ref.read(navSectionProvider.notifier).select(id);
-      _openTab(id);
-      return;
-    }
-    if (id == SectionId.bugReport) {
-      ref.read(navSectionProvider.notifier).select(id);
-      _openTab(id);
-      return;
-    }
     final target = _tabDescriptor(id);
-    if (!target.visibleIn(mode)) {
+    if (target.modes.isNotEmpty && !target.visibleIn(mode)) {
       final nextMode = target.modes.contains(AppMode.researcher)
           ? AppMode.researcher
           : AppMode.developer;
       ref.read(appModeProvider.notifier).setMode(nextMode);
     }
-    ref.read(navSectionProvider.notifier).select(id);
     _openTab(id);
+    ref.read(navSectionProvider.notifier).select(id);
   }
 
   Future<void> _showTabPicker(AppMode mode) async {
@@ -820,9 +863,7 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
     final action = await showDesktopMenu<String>(
       context: context,
       position: position ?? box.localToGlobal(const Offset(80, 100)),
-      scale: _visualScale,
       width: 280,
-      itemHeight: 38,
       entries: [
         for (final entry in {
           'create-local': context.l10n.moduleCreateLocal,
@@ -1026,14 +1067,27 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
 
   void _resetScale() => _setScale(1.0);
 
+  void _scaleShortcut(NavigationAction action) {
+    // A field or a keyboard navigation target may retain the focus while the
+    // pointer moves over the board. Route zoom without stealing that focus.
+    if (_workspaceCanvasController.zoomIfHovered?.call(action) == true) return;
+    if (action == NavigationAction.scaleReset) {
+      _resetScale();
+    } else {
+      _changeScale(
+        action == NavigationAction.scaleUp ? _scaleStep : -_scaleStep,
+      );
+    }
+  }
+
   /// Single funnel for scale changes: clamps the value and records the
   /// resulting percentage in the action log.
   void _setScale(double value) {
-    final double next = value.clamp(_minScale, _maxScale).toDouble();
+    final double next = (value.clamp(_minScale, _maxScale) * 10).round() / 10;
     if (next == uiScale) {
       return;
     }
-    setState(() => uiScale = next);
+    widget.onScaleChanged(next);
     logI(LogSource.ui, 'масштаб интерфейса: ${(next * 100).round()}%');
   }
 
@@ -1214,553 +1268,585 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
     );
 
     return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyS, control: true):
-            _saveWorkspace,
-        const SingleActivator(LogicalKeyboardKey.keyZ, control: true): () =>
-            ref.read(workspaceProvider.notifier).undo(),
-        const SingleActivator(
-          LogicalKeyboardKey.keyZ,
-          control: true,
-          shift: true,
-        ): () =>
-            ref.read(workspaceProvider.notifier).redo(),
-        const SingleActivator(LogicalKeyboardKey.keyY, control: true): () =>
-            ref.read(workspaceProvider.notifier).redo(),
-        ...NavigationBindings.instance.callbacks({
-          NavigationAction.scaleUp: () => _changeScale(_scaleStep),
-          NavigationAction.scaleDown: () => _changeScale(-_scaleStep),
-          NavigationAction.scaleReset: _resetScale,
-          NavigationAction.openWorkspace: _openWorkspaceManager,
-          NavigationAction.findModule: () =>
-              _selectSection(SectionId.modules, mode),
-        }),
-      },
+      bindings: _railEditing
+          ? const {}
+          : {
+              const SingleActivator(LogicalKeyboardKey.keyS, control: true):
+                  _saveWorkspace,
+              if (active.id == SectionId.modules) ...{
+                const WorkspaceActivator(
+                  LogicalKeyboardKey.keyZ,
+                  control: true,
+                ): () =>
+                    ref.read(workspaceProvider.notifier).undo(),
+                const WorkspaceActivator(
+                  LogicalKeyboardKey.keyZ,
+                  control: true,
+                  shift: true,
+                ): () =>
+                    ref.read(workspaceProvider.notifier).redo(),
+                const WorkspaceActivator(
+                  LogicalKeyboardKey.keyY,
+                  control: true,
+                ): () =>
+                    ref.read(workspaceProvider.notifier).redo(),
+              },
+              ...NavigationBindings.instance.callbacks({
+                for (final action in const [
+                  NavigationAction.scaleUp,
+                  NavigationAction.scaleDown,
+                  NavigationAction.scaleReset,
+                ])
+                  action: () => _scaleShortcut(action),
+                NavigationAction.openWorkspace: _openWorkspaceManager,
+                NavigationAction.findModule: () =>
+                    _withCanvas((c) => c.addModule?.call()),
+                NavigationAction.focusCanvas: () =>
+                    _withCanvas((c) => c.focus?.call()),
+                NavigationAction.addHeadset: () => _withCanvas(
+                  (c) => c.addLogic?.call(LogicBlockType.headset),
+                ),
+                NavigationAction.nextTab: () => _cycleTab(1),
+                NavigationAction.previousTab: () => _cycleTab(-1),
+                NavigationAction.createTab: () => _showTabPicker(mode),
+                NavigationAction.quickActions: _quickSearch,
+                NavigationAction.closeTab: () {
+                  if (_railExtensionId != null) {
+                    setState(() => _railExtensionId = null);
+                  } else if (_activeTab != null) {
+                    _closeTab(_activeTab!);
+                  }
+                },
+              }),
+            },
       child: Focus(
         focusNode: _shellFocusNode,
         autofocus: true,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final visualScale = _visualScale;
-            final width = constraints.maxWidth / visualScale;
-            final height = constraints.maxHeight / visualScale;
+            final width = constraints.maxWidth;
             final bounds = _explorerWidthBounds(width);
             final effectiveExplorerWidth = layout.explorerWidth
                 .clamp(bounds.$1, bounds.$2)
                 .toDouble();
-            final mediaQuery = MediaQuery.of(context);
-            final logicalMediaQuery = mediaQuery.copyWith(
-              size: Size(width, height),
-              padding: mediaQuery.padding / visualScale,
-              viewPadding: mediaQuery.viewPadding / visualScale,
-              viewInsets: mediaQuery.viewInsets / visualScale,
-            );
             return ClipRRect(
-              borderRadius: BorderRadius.circular(
-                _windowUsesFullBounds ? 0 : 8,
-              ),
-              child: ColoredBox(
-                color: context.palette.background,
-                child: ClipRect(
-                  child: SizedBox(
-                    width: constraints.maxWidth,
-                    height: constraints.maxHeight,
-                    child: OverflowBox(
-                      alignment: Alignment.topLeft,
-                      minWidth: width,
-                      maxWidth: width,
-                      minHeight: height,
-                      maxHeight: height,
-                      child: Transform.scale(
-                        scale: visualScale,
-                        alignment: Alignment.topLeft,
-                        child: SizedBox(
-                          width: width,
-                          height: height,
-                          child: MediaQuery(
-                            data: logicalMediaQuery,
-                            child: Scaffold(
-                              body: Stack(
+              borderRadius: _windowUsesFullBounds
+                  ? BorderRadius.zero
+                  : DesktopMetrics.panelRadius,
+              child: Scaffold(
+                body: Stack(
+                  children: [
+                    if (canvasFullscreen)
+                      Positioned.fill(child: sectionBody)
+                    else
+                      ExcludeFocus(
+                        excluding: _railEditing,
+                        child: Column(
+                          children: [
+                            _TitleBar(
+                              searchKey: _searchKey,
+                              compact: width < 760,
+                              onOpenDebugConsole: _openDebugConsole,
+                              scale: uiScale,
+                              onScaleChanged: _setScale,
+                              onOpenPreferences: () => setState(() {
+                                settingsItem = 'General';
+                                ref
+                                    .read(navSectionProvider.notifier)
+                                    .select(SectionId.settings);
+                              }),
+                              onHelpAction: _handleHelpAction,
+                              onViewAction: _handleViewAction,
+                              onFileAction: _handleFileAction,
+                              onEditAction: _handleEditAction,
+                            ),
+                            Expanded(
+                              child: Stack(
                                 children: [
-                                  if (canvasFullscreen)
-                                    Positioned.fill(child: sectionBody)
-                                  else
-                                    ExcludeFocus(
-                                      excluding: _railEditing,
-                                      child: Column(
-                                        children: [
-                                          _TitleBar(
-                                            compact: width < 760,
-                                            onOpenDebugConsole:
-                                                _openDebugConsole,
-                                            scale: uiScale,
-                                            onScaleChanged: _setScale,
-                                            onOpenPreferences: () => setState(
-                                              () {
-                                                settingsItem = 'General';
-                                                ref
-                                                    .read(
-                                                      navSectionProvider
-                                                          .notifier,
-                                                    )
-                                                    .select(SectionId.settings);
-                                              },
+                                  Positioned.fill(
+                                    child: section == SectionId.profile
+                                        ? Padding(
+                                            padding: EdgeInsets.all(layout.gap),
+                                            child: Row(
+                                              children: [
+                                                _buildActivityRail(
+                                                  sections: sections,
+                                                  mode: mode,
+                                                  section: section,
+                                                ),
+                                                if (railVisible)
+                                                  _LayoutDivider(
+                                                    key: const ValueKey<String>(
+                                                      'rail resize handle',
+                                                    ),
+                                                    onDrag: _resizeRail,
+                                                  ),
+                                                Expanded(
+                                                  child: _ShellSurface(
+                                                    radius: layout.radius,
+                                                    child: ProfileScreen(
+                                                      onBack: _returnToApp,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                            onHelpAction: _handleHelpAction,
-                                            onViewAction: _handleViewAction,
-                                            onFileAction: _handleFileAction,
-                                            onEditAction: _handleEditAction,
-                                          ),
-                                          Expanded(
+                                          )
+                                        : section == SectionId.bugReport
+                                        ? Padding(
+                                            padding: EdgeInsets.all(layout.gap),
+                                            child: Row(
+                                              children: [
+                                                _buildActivityRail(
+                                                  sections: sections,
+                                                  mode: mode,
+                                                  section: section,
+                                                ),
+                                                if (railVisible)
+                                                  _LayoutDivider(
+                                                    key: const ValueKey<String>(
+                                                      'rail resize handle',
+                                                    ),
+                                                    onDrag: _resizeRail,
+                                                  ),
+                                                Expanded(
+                                                  child: _ShellSurface(
+                                                    radius: layout.radius,
+                                                    child:
+                                                        const BugReportScreen(),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          )
+                                        : section == SectionId.settings
+                                        ? SettingsScreen(
+                                            initialItem: settingsItem,
+                                            onBack: _returnToApp,
+                                          )
+                                        : Padding(
+                                            padding: EdgeInsets.all(layout.gap),
                                             child: Stack(
                                               children: [
-                                                Positioned.fill(
-                                                  child:
-                                                      section ==
-                                                          SectionId.profile
-                                                      ? Padding(
-                                                          padding:
-                                                              EdgeInsets.all(
-                                                                layout.gap,
+                                                Row(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment
+                                                          .stretch,
+                                                  children: [
+                                                    _buildActivityRail(
+                                                      sections: sections,
+                                                      mode: mode,
+                                                      section: section,
+                                                    ),
+                                                    if (railVisible)
+                                                      _LayoutDivider(
+                                                        key:
+                                                            const ValueKey<
+                                                              String
+                                                            >(
+                                                              'rail resize handle',
+                                                            ),
+                                                        onDrag: _resizeRail,
+                                                      ),
+                                                    if (_explorerVisible &&
+                                                        active.id !=
+                                                            SectionId.modules &&
+                                                        active.id !=
+                                                            SectionId
+                                                                .extensions &&
+                                                        _railExtensionId ==
+                                                            null) ...[
+                                                      _ShellSurface(
+                                                        key:
+                                                            active.id ==
+                                                                SectionId
+                                                                    .extensions
+                                                            ? const ValueKey<
+                                                                String
+                                                              >(
+                                                                'extensions explorer pane',
+                                                              )
+                                                            : null,
+                                                        width:
+                                                            effectiveExplorerWidth,
+                                                        radius: layout.radius,
+                                                        child: _Explorer(
+                                                          width:
+                                                              effectiveExplorerWidth,
+                                                          sections: sections,
+                                                          selected: selected < 0
+                                                              ? 0
+                                                              : selected,
+                                                          showModuleActions:
+                                                              active.id ==
+                                                              SectionId.modules,
+                                                          showEntityActions:
+                                                              active.id ==
+                                                              SectionId.entity,
+                                                          showExtensionActions:
+                                                              active.id ==
+                                                              SectionId
+                                                                  .extensions,
+                                                          modules:
+                                                              _availableModules,
+                                                          hiddenModuleIds: graph
+                                                              .hiddenModuleIds,
+                                                          canvasModuleIds: graph
+                                                              .nodes
+                                                              .where(
+                                                                (n) =>
+                                                                    !n.isLogic,
+                                                              )
+                                                              .map(
+                                                                (n) =>
+                                                                    n.module.id,
+                                                              )
+                                                              .toSet(),
+                                                          workspaceNodes:
+                                                              graph.nodes,
+                                                          selectedNodeId:
+                                                              _selectedNodeId,
+                                                          onWorkspaceNodeSelected: (node) {
+                                                            setState(() {
+                                                              _selectedNodeId =
+                                                                  node.id;
+                                                              _selectedModule =
+                                                                  node.isLogic
+                                                                  ? null
+                                                                  : node.module;
+                                                            });
+                                                          },
+                                                          onShowModule: (module) => ref
+                                                              .read(
+                                                                workspaceProvider
+                                                                    .notifier,
+                                                              )
+                                                              .setModuleHidden(
+                                                                module.id,
+                                                                false,
                                                               ),
-                                                          child: Row(
-                                                            children: [
-                                                              _buildActivityRail(
-                                                                sections:
-                                                                    sections,
-                                                                mode: mode,
-                                                                section:
-                                                                    section,
+                                                          entities: _entities,
+                                                          extensions:
+                                                              kUserExtensions,
+                                                          selectedExtensionId:
+                                                              _selectedExtensionId,
+                                                          onExtensionSelected:
+                                                              (
+                                                                extension,
+                                                              ) => setState(
+                                                                () =>
+                                                                    _selectedExtensionId =
+                                                                        extension
+                                                                            .id,
                                                               ),
-                                                              if (railVisible)
-                                                                _LayoutDivider(
-                                                                  key:
-                                                                      const ValueKey<
-                                                                        String
-                                                                      >(
-                                                                        'rail resize handle',
-                                                                      ),
-                                                                  onDrag:
-                                                                      _resizeRail,
-                                                                ),
-                                                              Expanded(
-                                                                child: _ShellSurface(
-                                                                  radius: layout
-                                                                      .radius,
-                                                                  child: ProfileScreen(
-                                                                    onBack:
-                                                                        _returnToApp,
+                                                          onExtensionNotification:
+                                                              _addNotification,
+                                                          selectedEntity:
+                                                              _selectedEntity,
+                                                          onSelected: (index) =>
+                                                              _selectSection(
+                                                                sections[index]
+                                                                    .id,
+                                                                mode,
+                                                              ),
+                                                          onAddModule: (position) =>
+                                                              _showModuleActions(
+                                                                position:
+                                                                    position,
+                                                              ),
+                                                          onRemoveModule:
+                                                              _removeModule,
+                                                          onEditModule:
+                                                              _showModuleEditStub,
+                                                          onModuleSettings:
+                                                              (
+                                                                module,
+                                                                position,
+                                                              ) =>
+                                                                  _showModuleSettings(
+                                                                    module,
+                                                                    position,
                                                                   ),
-                                                                ),
+                                                          onModuleActiveChanged:
+                                                              _setModuleActive,
+                                                          onAddEntity:
+                                                              _showEntityEditor,
+                                                          onRemoveEntity:
+                                                              _removeEntity,
+                                                          onEditEntity:
+                                                              _showEntityEditor,
+                                                          onEntitySelected:
+                                                              (
+                                                                entity,
+                                                              ) => setState(
+                                                                () =>
+                                                                    _selectedEntity =
+                                                                        entity,
                                                               ),
-                                                            ],
-                                                          ),
-                                                        )
-                                                      : section ==
-                                                            SectionId.bugReport
-                                                      ? Padding(
-                                                          padding:
-                                                              EdgeInsets.all(
-                                                                layout.gap,
+                                                          selectedModule:
+                                                              _selectedModule,
+                                                          onModuleSelected:
+                                                              (
+                                                                module,
+                                                              ) => setState(
+                                                                () =>
+                                                                    _selectedModule =
+                                                                        module,
                                                               ),
-                                                          child: Row(
-                                                            children: [
-                                                              _buildActivityRail(
-                                                                sections:
-                                                                    sections,
-                                                                mode: mode,
-                                                                section:
-                                                                    section,
+                                                        ),
+                                                      ),
+                                                      _LayoutDivider(
+                                                        key:
+                                                            active.id ==
+                                                                SectionId
+                                                                    .extensions
+                                                            ? const ValueKey<
+                                                                String
+                                                              >(
+                                                                'extensions resize handle',
+                                                              )
+                                                            : const ValueKey<
+                                                                String
+                                                              >(
+                                                                'explorer resize handle',
                                                               ),
-                                                              if (railVisible)
-                                                                _LayoutDivider(
-                                                                  key:
-                                                                      const ValueKey<
-                                                                        String
-                                                                      >(
-                                                                        'rail resize handle',
-                                                                      ),
-                                                                  onDrag:
-                                                                      _resizeRail,
-                                                                ),
-                                                              Expanded(
-                                                                child: _ShellSurface(
-                                                                  radius: layout
-                                                                      .radius,
-                                                                  child:
-                                                                      const BugReportScreen(),
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        )
-                                                      : section ==
-                                                            SectionId.settings
-                                                      ? SettingsScreen(
-                                                          initialItem:
-                                                              settingsItem,
-                                                          onBack: _returnToApp,
-                                                        )
-                                                      : Padding(
-                                                          padding:
-                                                              EdgeInsets.all(
-                                                                layout.gap,
-                                                              ),
-                                                          child: Stack(
-                                                            children: [
-                                                              Row(
-                                                                crossAxisAlignment:
-                                                                    CrossAxisAlignment
-                                                                        .stretch,
+                                                        onDrag: (delta) =>
+                                                            _resizeExplorer(
+                                                              delta,
+                                                              width,
+                                                            ),
+                                                      ),
+                                                    ],
+                                                    Expanded(
+                                                      child: _ShellSurface(
+                                                        radius: layout.radius,
+                                                        child:
+                                                            _railExtensionId !=
+                                                                null
+                                                            ? ExtensionRailPage(
+                                                                module: graph
+                                                                    .library
+                                                                    .firstWhere(
+                                                                      (
+                                                                        module,
+                                                                      ) =>
+                                                                          module
+                                                                              .id ==
+                                                                          _railExtensionId,
+                                                                    ),
+                                                                onBack: () =>
+                                                                    setState(
+                                                                      () => _railExtensionId =
+                                                                          null,
+                                                                    ),
+                                                              )
+                                                            : active.id ==
+                                                                  SectionId
+                                                                      .extensions
+                                                            ? const MarketplaceScreen()
+                                                            : Column(
                                                                 children: [
-                                                                  _buildActivityRail(
-                                                                    sections:
-                                                                        sections,
-                                                                    mode: mode,
-                                                                    section:
-                                                                        section,
-                                                                  ),
-                                                                  if (railVisible)
-                                                                    _LayoutDivider(
-                                                                      key:
-                                                                          const ValueKey<
-                                                                            String
-                                                                          >(
-                                                                            'rail resize handle',
+                                                                  if (active
+                                                                          .id !=
+                                                                      SectionId
+                                                                          .modules)
+                                                                    _EditorTabs(
+                                                                      tabs:
+                                                                          _openTabs,
+                                                                      active:
+                                                                          _activeTab,
+                                                                      onCreate: () =>
+                                                                          _showTabPicker(
+                                                                            mode,
                                                                           ),
-                                                                      onDrag:
-                                                                          _resizeRail,
-                                                                    ),
-                                                                  if (_explorerVisible &&
-                                                                      active.id !=
-                                                                          SectionId
-                                                                              .modules &&
-                                                                      active.id !=
-                                                                          SectionId
-                                                                              .extensions &&
-                                                                      _railExtensionId ==
-                                                                          null) ...[
-                                                                    _ShellSurface(
-                                                                      key:
-                                                                          active.id ==
-                                                                              SectionId.extensions
-                                                                          ? const ValueKey<
-                                                                              String
-                                                                            >(
-                                                                              'extensions explorer pane',
-                                                                            )
-                                                                          : null,
-                                                                      width:
-                                                                          effectiveExplorerWidth,
-                                                                      radius: layout
-                                                                          .radius,
-                                                                      child: _Explorer(
-                                                                        width:
-                                                                            effectiveExplorerWidth,
-                                                                        sections:
-                                                                            sections,
-                                                                        selected:
-                                                                            selected <
-                                                                                0
-                                                                            ? 0
-                                                                            : selected,
-                                                                        showModuleActions:
-                                                                            active.id ==
-                                                                            SectionId.modules,
-                                                                        showEntityActions:
-                                                                            active.id ==
-                                                                            SectionId.entity,
-                                                                        showExtensionActions:
-                                                                            active.id ==
-                                                                            SectionId.extensions,
-                                                                        modules:
-                                                                            _availableModules,
-                                                                        hiddenModuleIds:
-                                                                            graph.hiddenModuleIds,
-                                                                        canvasModuleIds: graph
-                                                                            .nodes
-                                                                            .where(
-                                                                              (n) => !n.isLogic,
-                                                                            )
-                                                                            .map(
-                                                                              (n) => n.module.id,
-                                                                            )
-                                                                            .toSet(),
-                                                                        workspaceNodes:
-                                                                            graph.nodes,
-                                                                        selectedNodeId:
-                                                                            _selectedNodeId,
-                                                                        onWorkspaceNodeSelected: (node) {
-                                                                          setState(() {
-                                                                            _selectedNodeId =
-                                                                                node.id;
-                                                                            _selectedModule =
-                                                                                node.isLogic
-                                                                                ? null
-                                                                                : node.module;
-                                                                          });
-                                                                        },
-                                                                        onShowModule: (module) => ref
-                                                                            .read(
-                                                                              workspaceProvider.notifier,
-                                                                            )
-                                                                            .setModuleHidden(
-                                                                              module.id,
-                                                                              false,
-                                                                            ),
-                                                                        entities:
-                                                                            _entities,
-                                                                        extensions:
-                                                                            kUserExtensions,
-                                                                        selectedExtensionId:
-                                                                            _selectedExtensionId,
-                                                                        onExtensionSelected: (
-                                                                          extension,
-                                                                        ) => setState(() => _selectedExtensionId = extension.id),
-                                                                        onExtensionNotification:
-                                                                            _addNotification,
-                                                                        selectedEntity:
-                                                                            _selectedEntity,
-                                                                        onSelected: (index) => _selectSection(
-                                                                          sections[index]
-                                                                              .id,
-                                                                          mode,
-                                                                        ),
-                                                                        onAddModule: (
-                                                                          position,
-                                                                        ) => _showModuleActions(position: position),
-                                                                        onRemoveModule:
-                                                                            _removeModule,
-                                                                        onEditModule:
-                                                                            _showModuleEditStub,
-                                                                        onModuleSettings: (
-                                                                          module,
-                                                                          position,
-                                                                        ) => _showModuleSettings(module, position),
-                                                                        onModuleActiveChanged:
-                                                                            _setModuleActive,
-                                                                        onAddEntity:
-                                                                            _showEntityEditor,
-                                                                        onRemoveEntity:
-                                                                            _removeEntity,
-                                                                        onEditEntity:
-                                                                            _showEntityEditor,
-                                                                        onEntitySelected: (
-                                                                          entity,
-                                                                        ) => setState(() => _selectedEntity = entity),
-                                                                        selectedModule:
-                                                                            _selectedModule,
-                                                                        onModuleSelected: (
-                                                                          module,
-                                                                        ) => setState(() => _selectedModule = module),
-                                                                      ),
-                                                                    ),
-                                                                    _LayoutDivider(
-                                                                      key:
-                                                                          active.id ==
-                                                                              SectionId.extensions
-                                                                          ? const ValueKey<
-                                                                              String
-                                                                            >(
-                                                                              'extensions resize handle',
-                                                                            )
-                                                                          : const ValueKey<
-                                                                              String
-                                                                            >(
-                                                                              'explorer resize handle',
-                                                                            ),
-                                                                      onDrag:
+                                                                      onSelect:
                                                                           (
-                                                                            delta,
-                                                                          ) => _resizeExplorer(
-                                                                            delta,
-                                                                            width,
+                                                                            id,
+                                                                          ) => _selectSection(
+                                                                            id,
+                                                                            mode,
                                                                           ),
-                                                                    ),
-                                                                  ],
-                                                                  Expanded(
-                                                                    child: _ShellSurface(
-                                                                      radius: layout
-                                                                          .radius,
-                                                                      child:
-                                                                          _railExtensionId !=
-                                                                              null
-                                                                          ? ExtensionRailPage(
-                                                                              module: graph.library.firstWhere(
-                                                                                (module) => module.id == _railExtensionId,
-                                                                              ),
-                                                                              onBack: () => setState(
-                                                                                () => _railExtensionId = null,
-                                                                              ),
-                                                                            )
-                                                                          : active.id ==
-                                                                                SectionId.extensions
-                                                                          ? const MarketplaceScreen()
-                                                                          : Column(
-                                                                              children: [
-                                                                                if (active.id != SectionId.modules)
-                                                                                  _EditorTabs(
-                                                                                    tabs: _openTabs,
-                                                                                    active: _activeTab,
-                                                                                    onCreate: () => _showTabPicker(mode),
-                                                                                    onSelect: (id) => _selectSection(id, mode),
-                                                                                    onClose: _closeTab,
-                                                                                    explorerVisible: _explorerVisible,
-                                                                                    onToggleExplorer: () => setState(() => _explorerVisible = !_explorerVisible),
-                                                                                    showExplorerToggle: active.id == SectionId.modules,
-                                                                                  ),
-                                                                                Expanded(
-                                                                                  child: _activeTabSection == null
-                                                                                      ? _EmptyEditor(onCreate: () => _showTabPicker(mode))
-                                                                                      : sectionBody,
-                                                                                ),
-                                                                                if (active.id != SectionId.modules)
-                                                                                  _TerminalPanel(
-                                                                                    open: terminalOpen,
-                                                                                    onToggle: () {
-                                                                                      setState(() {
-                                                                                        terminalOpen = !terminalOpen;
-                                                                                      });
-                                                                                      logD(
-                                                                                        LogSource.terminal,
-                                                                                        terminalOpen
-                                                                                            ? 'панель терминала раскрыта'
-                                                                                            : 'панель терминала свернута',
-                                                                                      );
-                                                                                      _restoreShellFocus();
-                                                                                    },
-                                                                                  ),
-                                                                              ],
-                                                                            ),
-                                                                    ),
-                                                                  ),
-                                                                  if (_explorerVisible &&
-                                                                      active.id ==
+                                                                      onClose:
+                                                                          _closeTab,
+                                                                      explorerVisible:
+                                                                          _explorerVisible,
+                                                                      onToggleExplorer: () => setState(
+                                                                        () => _explorerVisible =
+                                                                            !_explorerVisible,
+                                                                      ),
+                                                                      showExplorerToggle:
+                                                                          active
+                                                                              .id ==
                                                                           SectionId
-                                                                              .modules &&
-                                                                      _railExtensionId ==
-                                                                          null) ...[
-                                                                    KeyedSubtree(
-                                                                      key:
-                                                                          const ValueKey<
-                                                                            String
-                                                                          >(
-                                                                            'explorer resize handle',
-                                                                          ),
-                                                                      child: _LayoutDivider(
-                                                                        key:
-                                                                            const ValueKey<
-                                                                              String
-                                                                            >(
-                                                                              'workspace scene collection resize handle',
-                                                                            ),
-                                                                        onDrag: (delta) => _resizeExplorer(
-                                                                          -delta,
-                                                                          width,
-                                                                        ),
-                                                                      ),
+                                                                              .modules,
                                                                     ),
-                                                                    _ShellSurface(
-                                                                      key:
-                                                                          const ValueKey<
-                                                                            String
-                                                                          >(
-                                                                            'workspace scene collection pane',
-                                                                          ),
-                                                                      width:
-                                                                          effectiveExplorerWidth,
-                                                                      radius: layout
-                                                                          .radius,
-                                                                      child: _WorkspaceScenePane(
-                                                                        canvasController:
-                                                                            _workspaceCanvasController,
-                                                                        width:
-                                                                            effectiveExplorerWidth,
-                                                                        nodes: graph
-                                                                            .nodes,
-                                                                        hiddenModuleIds:
-                                                                            graph.hiddenModuleIds,
-                                                                        hiddenNodeIds:
-                                                                            graph.hiddenNodeIds,
-                                                                        onAddModule: (
-                                                                          position,
-                                                                        ) => _showModuleActions(position: position),
-                                                                        selectedNodeId:
-                                                                            _selectedNodeId,
-                                                                        onWorkspaceNodeSelected: (node) {
-                                                                          setState(() {
-                                                                            _selectedNodeId =
-                                                                                node.id;
-                                                                            _selectedModule =
-                                                                                node.isLogic
-                                                                                ? null
-                                                                                : node.module;
-                                                                          });
-                                                                        },
-                                                                        onNodeMenu: (
-                                                                          node,
-                                                                          position,
-                                                                        ) => _showSceneNodeMenu(node, position),
-                                                                        onShowNode: (node) {
-                                                                          final controller = ref.read(
-                                                                            workspaceProvider.notifier,
-                                                                          );
-                                                                          if (node
-                                                                              .fullyHidden) {
-                                                                            controller.setNodeFullyHidden(
-                                                                              node.id,
-                                                                              false,
-                                                                            );
-                                                                          } else {
-                                                                            controller.setNodeHidden(
-                                                                              node.id,
-                                                                              false,
-                                                                            );
-                                                                          }
-                                                                        },
-                                                                        onHideNode: (node) => ref
-                                                                            .read(
-                                                                              workspaceProvider.notifier,
-                                                                            )
-                                                                            .setNodeHidden(
-                                                                              node.id,
-                                                                              true,
+                                                                  Expanded(
+                                                                    child:
+                                                                        _activeTabSection ==
+                                                                            null
+                                                                        ? _EmptyEditor(
+                                                                            onCreate: () => _showTabPicker(
+                                                                              mode,
                                                                             ),
-                                                                      ),
+                                                                          )
+                                                                        : sectionBody,
+                                                                  ),
+                                                                  if (active
+                                                                          .id !=
+                                                                      SectionId
+                                                                          .modules)
+                                                                    _TerminalPanel(
+                                                                      open:
+                                                                          terminalOpen,
+                                                                      onToggle: () {
+                                                                        setState(() {
+                                                                          terminalOpen =
+                                                                              !terminalOpen;
+                                                                        });
+                                                                        logD(
+                                                                          LogSource
+                                                                              .terminal,
+                                                                          terminalOpen
+                                                                              ? 'панель терминала раскрыта'
+                                                                              : 'панель терминала свернута',
+                                                                        );
+                                                                        _restoreShellFocus();
+                                                                      },
                                                                     ),
-                                                                  ],
                                                                 ],
                                                               ),
-                                                            ],
-                                                          ),
+                                                      ),
+                                                    ),
+                                                    if (_explorerVisible &&
+                                                        active.id ==
+                                                            SectionId.modules &&
+                                                        _railExtensionId ==
+                                                            null) ...[
+                                                      KeyedSubtree(
+                                                        key:
+                                                            const ValueKey<
+                                                              String
+                                                            >(
+                                                              'explorer resize handle',
+                                                            ),
+                                                        child: _LayoutDivider(
+                                                          key:
+                                                              const ValueKey<
+                                                                String
+                                                              >(
+                                                                'workspace scene collection resize handle',
+                                                              ),
+                                                          onDrag: (delta) =>
+                                                              _resizeExplorer(
+                                                                -delta,
+                                                                width,
+                                                              ),
                                                         ),
+                                                      ),
+                                                      _ShellSurface(
+                                                        key:
+                                                            const ValueKey<
+                                                              String
+                                                            >(
+                                                              'workspace scene collection pane',
+                                                            ),
+                                                        width:
+                                                            effectiveExplorerWidth,
+                                                        radius: layout.radius,
+                                                        child: _WorkspaceScenePane(
+                                                          canvasController:
+                                                              _workspaceCanvasController,
+                                                          width:
+                                                              effectiveExplorerWidth,
+                                                          nodes: graph.nodes,
+                                                          hiddenModuleIds: graph
+                                                              .hiddenModuleIds,
+                                                          hiddenNodeIds: graph
+                                                              .hiddenNodeIds,
+                                                          onAddModule: (position) =>
+                                                              _showModuleActions(
+                                                                position:
+                                                                    position,
+                                                              ),
+                                                          selectedNodeId:
+                                                              _selectedNodeId,
+                                                          onWorkspaceNodeSelected: (node) {
+                                                            setState(() {
+                                                              _selectedNodeId =
+                                                                  node.id;
+                                                              _selectedModule =
+                                                                  node.isLogic
+                                                                  ? null
+                                                                  : node.module;
+                                                            });
+                                                          },
+                                                          onNodeMenu:
+                                                              (
+                                                                node,
+                                                                position,
+                                                              ) =>
+                                                                  _showSceneNodeMenu(
+                                                                    node,
+                                                                    position,
+                                                                  ),
+                                                          onShowNode: (node) {
+                                                            final controller =
+                                                                ref.read(
+                                                                  workspaceProvider
+                                                                      .notifier,
+                                                                );
+                                                            if (node
+                                                                .fullyHidden) {
+                                                              controller
+                                                                  .setNodeFullyHidden(
+                                                                    node.id,
+                                                                    false,
+                                                                  );
+                                                            } else {
+                                                              controller
+                                                                  .setNodeHidden(
+                                                                    node.id,
+                                                                    false,
+                                                                  );
+                                                            }
+                                                          },
+                                                          onHideNode: (node) => ref
+                                                              .read(
+                                                                workspaceProvider
+                                                                    .notifier,
+                                                              )
+                                                              .setNodeHidden(
+                                                                node.id,
+                                                                true,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ],
                                                 ),
                                               ],
                                             ),
                                           ),
-                                        ],
-                                      ),
-                                    ),
-                                  if (_railEditing)
-                                    Positioned.fill(
-                                      child: RailCustomizer(
-                                        railWidth: layout.railWidth,
-                                        feedbackScale: visualScale,
-                                        gap: layout.gap,
-                                        onClose: () {
-                                          setState(() => _railEditing = false);
-                                          _restoreShellFocus();
-                                        },
-                                      ),
-                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
-                    ),
-                  ),
+                    if (_railEditing)
+                      Positioned.fill(
+                        child: RailCustomizer(
+                          railWidth: layout.railWidth,
+                          feedbackScale: 1,
+                          gap: layout.gap,
+                          onClose: () {
+                            setState(() => _railEditing = false);
+                            _restoreShellFocus();
+                          },
+                        ),
+                      ),
+                  ],
                 ),
               ),
             );
@@ -1800,6 +1886,7 @@ class _AppShellState extends ConsumerState<AppShell> with WindowListener {
 
 class _TitleBar extends StatelessWidget {
   const _TitleBar({
+    required this.searchKey,
     required this.compact,
     required this.onOpenDebugConsole,
     required this.onOpenPreferences,
@@ -1811,6 +1898,7 @@ class _TitleBar extends StatelessWidget {
     required this.onScaleChanged,
   });
   final bool compact;
+  final GlobalKey<_GlobalSearchState> searchKey;
   final VoidCallback onOpenDebugConsole;
   final VoidCallback onOpenPreferences;
   final ValueChanged<String> onHelpAction;
@@ -1825,7 +1913,7 @@ class _TitleBar extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       key: const ValueKey<String>('shell titlebar'),
-      height: 36,
+      height: DesktopMetrics.rail,
       decoration: BoxDecoration(color: context.palette.background),
       child: Stack(
         children: [
@@ -1841,110 +1929,123 @@ class _TitleBar extends StatelessWidget {
                   height: 0,
                   child: Text('Ayakiro BCI Engine'),
                 ),
-                const SizedBox(width: 6),
-                Container(
-                  width: 22,
-                  height: 26,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 5,
+                const SizedBox(width: DesktopMetrics.tight),
+                if (MediaQuery.sizeOf(context).width >= 600)
+                  Container(
+                    width: DesktopMetrics.compact,
+                    height: DesktopMetrics.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.palette.panel,
+                      borderRadius: DesktopMetrics.controlRadius,
+                    ),
+                    child: Image.asset('assets/icons/bci_engine_64.png'),
                   ),
-                  decoration: BoxDecoration(
-                    color: context.palette.panel,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Image.asset('assets/icons/bci_engine_64.png'),
-                ),
                 const SizedBox(width: 8),
                 TapRegion(
                   groupId:
                       _AnimatedContextMenuButtonState._topMenuTapRegionGroup,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _TopMenuItem(
-                        label: 'File',
-                        onPreferences: onOpenPreferences,
-                        onAction: onFileAction,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: math.max(
+                        0,
+                        MediaQuery.sizeOf(context).width -
+                            (compact ? 320 : 420),
                       ),
-                      _TopMenuItem(label: 'Edit', onAction: onEditAction),
-                      _TopMenuItem(label: 'View', onAction: onViewAction),
-                      _TopMenuItem(label: 'Build'),
-                      if (!compact)
-                        _TopMenuItem(label: 'Help', onAction: onHelpAction),
-                    ],
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _TopMenuItem(
+                            label: 'File',
+                            onPreferences: onOpenPreferences,
+                            onAction: onFileAction,
+                          ),
+                          _TopMenuItem(label: 'Edit', onAction: onEditAction),
+                          _TopMenuItem(label: 'View', onAction: onViewAction),
+                          _TopMenuItem(label: 'Build'),
+                          if (!compact)
+                            _TopMenuItem(label: 'Help', onAction: onHelpAction),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: DesktopMetrics.gap,
+                    ),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        _AnimatedContextMenuButton<double>(
-                          tooltip: context.l10n.textInterfaceScaleCtrlCtrl112,
-                          menuWidth: 150,
-                          onSelected: onScaleChanged,
-                          actions: [
-                            for (final value in <double>[
-                              0.8,
-                              0.9,
-                              1.0,
-                              1.1,
-                              1.2,
-                              1.3,
-                              1.5,
-                            ])
-                              _MenuAction<double>(
-                                value: value,
-                                label: '${(value * 100).round()}%',
-                              ),
-                          ],
-                          child: Container(
-                            height: 26,
-                            padding: const EdgeInsets.symmetric(horizontal: 7),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: context.palette.panel,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              '${(scale * 100).round()}%',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: context.palette.text,
-                              ),
-                            ),
+                        const _NotificationsButton(),
+                        const SizedBox(width: DesktopMetrics.gap),
+                        Flexible(
+                          child: SizedBox(
+                            width: compact ? 180 : 320,
+                            height: DesktopMetrics.compact,
+                            child: _GlobalSearch(key: searchKey),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        const _WindowControls(),
-                        const SizedBox(width: 3),
+                        if (!compact) ...[
+                          const SizedBox(width: DesktopMetrics.gap),
+                          _DebugConsoleButton(onPressed: onOpenDebugConsole),
+                        ],
                       ],
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          Positioned.fill(
-            child: Align(
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const _NotificationsButton(),
-                  const SizedBox(width: 6),
-                  SizedBox(
-                    width: compact ? 180 : 320,
-                    height: 26,
-                    child: const _GlobalSearch(),
-                  ),
-                  if (!compact) ...[
-                    const SizedBox(width: 6),
-                    _DebugConsoleButton(onPressed: onOpenDebugConsole),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _AnimatedContextMenuButton<double>(
+                      tooltip: context.l10n.textInterfaceScaleCtrlCtrl112,
+                      menuWidth: 150,
+                      onSelected: onScaleChanged,
+                      actions: [
+                        for (final value in <double>[
+                          0.8,
+                          0.9,
+                          1.0,
+                          1.1,
+                          1.2,
+                          1.3,
+                          1.4,
+                          1.5,
+                        ])
+                          _MenuAction<double>(
+                            value: value,
+                            label: '${(value * 100).round()}%',
+                          ),
+                      ],
+                      child: Container(
+                        height: DesktopMetrics.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: context.palette.panel,
+                          borderRadius: DesktopMetrics.controlRadius,
+                        ),
+                        child: Text(
+                          '${(scale * 100).round()}%',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: context.palette.text,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const _WindowControls(),
+                    const SizedBox(width: DesktopMetrics.tight),
                   ],
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1963,6 +2064,8 @@ class _NotificationsButton extends ConsumerStatefulWidget {
 }
 
 class _NotificationsButtonState extends ConsumerState<_NotificationsButton> {
+  final _panelFocus = FocusScopeNode(debugLabel: 'Notification panel');
+  FocusNode? _returnFocus;
   static const double _panelWidth = 330;
   final LayerLink _layerLink = LayerLink();
   OverlayEntry? _overlayEntry;
@@ -1974,6 +2077,7 @@ class _NotificationsButtonState extends ConsumerState<_NotificationsButton> {
   @override
   void dispose() {
     _overlayEntry?.remove();
+    _panelFocus.dispose();
     super.dispose();
   }
 
@@ -1987,46 +2091,61 @@ class _NotificationsButtonState extends ConsumerState<_NotificationsButton> {
 
   void _open() {
     final overlay = Overlay.of(context);
+    _returnFocus = FocusManager.instance.primaryFocus;
     _overlayEntry = OverlayEntry(
-      builder: (context) => Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: _close,
-              child: const SizedBox.expand(),
-            ),
-          ),
-          CompositedTransformFollower(
-            link: _layerLink,
-            showWhenUnlinked: false,
-            offset: const Offset(-300, 32),
-            child: Material(
-              color: context.palette.panel,
-              elevation: 12,
-              borderRadius: BorderRadius.circular(9),
-              clipBehavior: Clip.antiAlias,
-              child: SizedBox(
-                width: _panelWidth,
-                child: _NotificationPanel(
-                  items: _items,
-                  hasUnread: _hasUnread,
-                  onMarkRead: _markRead,
-                  onMarkAllRead: _markAllRead,
+      builder: (context) => CallbackShortcuts(
+        bindings: NavigationBindings.instance.callbacks({
+          NavigationAction.dismiss: _close,
+        }),
+        child: FocusScope(
+          node: _panelFocus,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: _close,
+                  child: const SizedBox.expand(),
                 ),
               ),
-            ),
+              CompositedTransformFollower(
+                link: _layerLink,
+                showWhenUnlinked: false,
+                targetAnchor: Alignment.bottomCenter,
+                followerAnchor: Alignment.topCenter,
+                child: Material(
+                  color: context.palette.panel,
+                  elevation: 12,
+                  borderRadius: DesktopMetrics.panelRadius,
+                  clipBehavior: Clip.antiAlias,
+                  child: SizedBox(
+                    width: _panelWidth,
+                    child: _NotificationPanel(
+                      items: _items,
+                      hasUnread: _hasUnread,
+                      onMarkRead: _markRead,
+                      onMarkAllRead: _markAllRead,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
     overlay.insert(_overlayEntry!);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _overlayEntry != null) _panelFocus.requestFocus();
+    });
     setState(() {});
   }
 
   void _close() {
     _overlayEntry?.remove();
     _overlayEntry = null;
+    if (_returnFocus?.context?.mounted == true) _returnFocus!.requestFocus();
+    _returnFocus = null;
     if (mounted) setState(() {});
   }
 
@@ -2055,8 +2174,8 @@ class _NotificationsButtonState extends ConsumerState<_NotificationsButton> {
             icon: _hasUnread ? AppIcons.bellRinging : AppIcons.bell,
             tooltip: context.l10n.textNotifications113,
             onPressed: _toggle,
-            size: 30,
-            iconSize: 17,
+            size: DesktopMetrics.compact,
+            iconSize: DesktopMetrics.smallIcon,
             active: _overlayEntry != null,
           ),
           if (_hasUnread)
@@ -2121,7 +2240,7 @@ class _NotificationPanel extends StatelessWidget {
                   context.l10n.textNotifications113,
                   style: TextStyle(
                     color: context.palette.text,
-                    fontSize: 14,
+                    fontSize: DesktopMetrics.body,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2135,12 +2254,12 @@ class _NotificationPanel extends StatelessWidget {
                       horizontal: 7,
                       vertical: 5,
                     ),
-                    minimumSize: Size.zero,
+                    minimumSize: const Size(0, DesktopMetrics.compact),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: Text(
                     context.l10n.textMarkAllAsRead118,
-                    style: TextStyle(fontSize: 11),
+                    style: TextStyle(fontSize: DesktopMetrics.caption),
                   ),
                 ),
             ],
@@ -2186,7 +2305,7 @@ class _NotificationPanel extends StatelessWidget {
                                 item.title,
                                 style: TextStyle(
                                   color: context.palette.text,
-                                  fontSize: 12,
+                                  fontSize: DesktopMetrics.secondary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -2197,7 +2316,7 @@ class _NotificationPanel extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: context.palette.mutedText,
-                                  fontSize: 11,
+                                  fontSize: DesktopMetrics.caption,
                                   height: 1.25,
                                 ),
                               ),
@@ -2206,7 +2325,7 @@ class _NotificationPanel extends StatelessWidget {
                                 _notificationTime(context, item.createdAt),
                                 style: TextStyle(
                                   color: context.palette.mutedText,
-                                  fontSize: 10,
+                                  fontSize: DesktopMetrics.caption,
                                 ),
                               ),
                             ],
@@ -2244,8 +2363,8 @@ class _DebugConsoleButton extends StatelessWidget {
     icon: AppIcons.bug,
     tooltip: context.l10n.textOpenDebugTerminal120,
     onPressed: onPressed,
-    size: 30,
-    iconSize: 17,
+    size: DesktopMetrics.compact,
+    iconSize: DesktopMetrics.smallIcon,
   );
 }
 
@@ -2312,8 +2431,8 @@ class _WindowControlsState extends State<_WindowControls> with WindowListener {
       icon: icon,
       tooltip: tooltip,
       onPressed: onPressed,
-      size: 30,
-      iconSize: 15,
+      size: DesktopMetrics.compact,
+      iconSize: DesktopMetrics.smallIcon,
     ),
   );
 
@@ -2499,7 +2618,7 @@ class _TopMenuItem extends StatelessWidget {
       onAction?.call(value);
     },
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: Text(
         context.hostLabel(label),
         style: Theme.of(context).textTheme.bodySmall
@@ -2607,7 +2726,7 @@ class _AnimatedContextMenuButtonState<T>
     for (final action in actions) {
       if (identical(action, target)) return offset;
       if (action.dividerBefore) offset += 8;
-      offset += 38;
+      offset += DesktopMetrics.control;
     }
     return offset;
   }
@@ -2648,7 +2767,10 @@ class _AnimatedContextMenuButtonState<T>
           canRequestFocus: false,
           onKeyEvent: (_, event) {
             if (event is! KeyDownEvent) return KeyEventResult.ignored;
-            if (event.logicalKey == LogicalKeyboardKey.escape) {
+            if (NavigationBindings.instance.matches(
+              NavigationAction.dismiss,
+              event,
+            )) {
               if (_submenuOpen) {
                 _submenuOpen = false;
                 _overlayEntry?.markNeedsBuild();
@@ -2657,7 +2779,10 @@ class _AnimatedContextMenuButtonState<T>
               }
               return KeyEventResult.handled;
             }
-            if (event.logicalKey == LogicalKeyboardKey.arrowLeft &&
+            if (NavigationBindings.instance.matches(
+                  NavigationAction.submenuBack,
+                  event,
+                ) &&
                 _submenuOpen) {
               _submenuOpen = false;
               _overlayEntry?.markNeedsBuild();
@@ -2670,57 +2795,64 @@ class _AnimatedContextMenuButtonState<T>
               CompositedTransformFollower(
                 link: _layerLink,
                 showWhenUnlinked: false,
-                offset: const Offset(0, 32),
-                child: TapRegion(
-                  groupId: _topMenuTapRegionGroup,
-                  onTapOutside: (_) => _closeMenu(),
-                  child: FadeTransition(
-                    opacity: CurvedAnimation(
-                      parent: _animationController,
-                      curve: Curves.easeOut,
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _menuSurface(
-                            widget.actions,
-                            width: widget.menuWidth,
-                            onAction: (action) {
-                              if (action.submenu != null) {
-                                _submenuOpen = !_submenuOpen;
-                                _overlayEntry?.markNeedsBuild();
-                              } else {
-                                widget.onSelected(action.value);
-                                _closeMenu();
-                              }
-                            },
-                          ),
-                          for (final action in widget.actions)
-                            if (_submenuOpen && action.submenu != null) ...[
-                              const SizedBox(width: 5),
-                              Padding(
-                                padding: EdgeInsets.only(
-                                  top: _submenuTopOffset(
-                                    widget.actions,
-                                    action,
+                targetAnchor: Alignment.bottomLeft,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight:
+                        MediaQuery.sizeOf(overlayContext).height -
+                        DesktopMetrics.rail,
+                  ),
+                  child: TapRegion(
+                    groupId: _topMenuTapRegionGroup,
+                    onTapOutside: (_) => _closeMenu(),
+                    child: FadeTransition(
+                      opacity: CurvedAnimation(
+                        parent: _animationController,
+                        curve: Curves.easeOut,
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _menuSurface(
+                              widget.actions,
+                              width: widget.menuWidth,
+                              onAction: (action) {
+                                if (action.submenu != null) {
+                                  _submenuOpen = !_submenuOpen;
+                                  _overlayEntry?.markNeedsBuild();
+                                } else {
+                                  widget.onSelected(action.value);
+                                  _closeMenu();
+                                }
+                              },
+                            ),
+                            for (final action in widget.actions)
+                              if (_submenuOpen && action.submenu != null) ...[
+                                const SizedBox(width: 5),
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                    top: _submenuTopOffset(
+                                      widget.actions,
+                                      action,
+                                    ),
+                                  ),
+                                  child: FocusScope(
+                                    child: _menuSurface(
+                                      action.submenu!,
+                                      width: 160,
+                                      onAction: (submenuAction) {
+                                        widget.onSelected(submenuAction.value);
+                                        _closeMenu();
+                                      },
+                                    ),
                                   ),
                                 ),
-                                child: FocusScope(
-                                  child: _menuSurface(
-                                    action.submenu!,
-                                    width: 160,
-                                    onAction: (submenuAction) {
-                                      widget.onSelected(submenuAction.value);
-                                      _closeMenu();
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ],
-                        ],
+                              ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -2773,7 +2905,7 @@ class _AnimatedContextMenuButtonState<T>
             onTap: _toggleMenu,
             focusNode: _triggerFocus,
             label: widget.tooltip,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: DesktopMetrics.controlRadius,
             child: widget.child,
           ),
         ),
@@ -2783,7 +2915,7 @@ class _AnimatedContextMenuButtonState<T>
 }
 
 class _GlobalSearch extends StatefulWidget {
-  const _GlobalSearch();
+  const _GlobalSearch({super.key});
 
   @override
   State<_GlobalSearch> createState() => _GlobalSearchState();
@@ -2794,6 +2926,7 @@ class _GlobalSearchState extends State<_GlobalSearch>
   final TextEditingController _controller = TextEditingController();
   final LayerLink _layerLink = LayerLink();
   final FocusNode _focusNode = FocusNode();
+  final _actions = FocusScopeNode(debugLabel: 'Quick actions');
   final Object _tapRegionGroup = _globalSearchTapRegionGroup;
   OverlayEntry? _overlayEntry;
   bool _disposing = false;
@@ -2803,13 +2936,16 @@ class _GlobalSearchState extends State<_GlobalSearch>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _focusNode.addListener(_onFocusChanged);
+    _actions.addListener(_onFocusChanged);
   }
 
   @override
   void didChangeMetrics() => _overlayEntry?.markNeedsBuild();
 
   void _onFocusChanged() {
-    if (mounted && !_disposing) setState(() {});
+    if (!_focusNode.hasFocus && !_actions.hasFocus && _overlayEntry != null) {
+      _removeMenu();
+    }
   }
 
   @override
@@ -2817,79 +2953,150 @@ class _GlobalSearchState extends State<_GlobalSearch>
     _disposing = true;
     WidgetsBinding.instance.removeObserver(this);
     _focusNode.removeListener(_onFocusChanged);
+    _actions.removeListener(_onFocusChanged);
     _removeMenu();
     _focusNode.dispose();
+    _actions.dispose();
     _controller.dispose();
     super.dispose();
   }
 
+  void open() {
+    _focusNode.requestFocus();
+    _controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _controller.text.length,
+    );
+    _showMenu();
+  }
+
+  void _focusActions() {
+    NavigationBindings.instance.setKeyboardMode(true);
+    _showMenu();
+    void focusFirst() {
+      if (mounted && _overlayEntry != null) {
+        _actions.traversalDescendants.firstOrNull?.requestFocus();
+      }
+    }
+
+    if (_actions.context == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => focusFirst());
+    } else {
+      focusFirst();
+    }
+  }
+
   void _showMenu() {
     if (_overlayEntry != null) return;
+    final shell = context.findAncestorStateOfType<_AppShellState>()!;
+    final bindings = NavigationBindings.instance;
+    final commands = <NavigationAction, (String, IconData, VoidCallback)>{
+      NavigationAction.openWorkspace: (
+        'Open project',
+        AppIcons.fileOpen,
+        shell._openWorkspaceManager,
+      ),
+      NavigationAction.findModule: (
+        'Find module',
+        AppIcons.puzzle,
+        () => shell._withCanvas((c) => c.addModule?.call()),
+      ),
+      NavigationAction.addHeadset: (
+        context.l10n.headsetShortcut,
+        AppIcons.brain,
+        () =>
+            shell._withCanvas((c) => c.addLogic?.call(LogicBlockType.headset)),
+      ),
+      NavigationAction.scaleUp: (
+        'Increase interface scale',
+        AppIcons.zoomIn,
+        () => shell._changeScale(_AppShellState._scaleStep),
+      ),
+      NavigationAction.scaleDown: (
+        'Decrease interface scale',
+        AppIcons.zoomOut,
+        () => shell._changeScale(-_AppShellState._scaleStep),
+      ),
+    };
     _overlayEntry = OverlayEntry(
-      builder: (context) => Stack(
-        children: [
-          Positioned(
-            width: 320,
-            child: CompositedTransformFollower(
-              link: _layerLink,
-              showWhenUnlinked: false,
-              offset: const Offset(0, 32),
-              child: TapRegion(
-                groupId: _tapRegionGroup,
-                child: Material(
-                  color: Colors.transparent,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: context.palette.panel,
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Colors.black54,
-                          blurRadius: 16,
-                          offset: Offset(0, 5),
+      builder: (context) => CallbackShortcuts(
+        bindings: bindings.callbacks({
+          NavigationAction.dismiss: () {
+            _removeMenu();
+            _focusNode.requestFocus();
+          },
+          NavigationAction.menuDown: () =>
+              FocusManager.instance.primaryFocus?.nextFocus(),
+          NavigationAction.menuUp: () =>
+              FocusManager.instance.primaryFocus?.previousFocus(),
+        }),
+        child: FocusScope(
+          node: _actions,
+          child: Stack(
+            children: [
+              Positioned(
+                width: 320,
+                child: CompositedTransformFollower(
+                  link: _layerLink,
+                  showWhenUnlinked: false,
+                  targetAnchor: Alignment.bottomCenter,
+                  followerAnchor: Alignment.topCenter,
+                  child: TapRegion(
+                    groupId: _tapRegionGroup,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: context.palette.panel,
+                          borderRadius: DesktopMetrics.panelRadius,
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Colors.black54,
+                              blurRadius: 16,
+                              offset: Offset(0, 5),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _SearchSectionTitle('QUICK ACTIONS'),
-                        _SearchAction(
-                          icon: AppIcons.fileOpen,
-                          label: 'Open project',
-                          shortcut: 'Ctrl+O',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _SearchSectionTitle('QUICK ACTIONS'),
+                            for (final entry in commands.entries)
+                              if ('${context.hostLabel(entry.value.$1)} ${bindings.label(entry.key)}'
+                                  .toLowerCase()
+                                  .contains(
+                                    _controller.text.trim().toLowerCase(),
+                                  ))
+                                _SearchAction(
+                                  icon: entry.value.$2,
+                                  label: entry.value.$1,
+                                  shortcut: bindings
+                                      .chords(entry.key)
+                                      .first
+                                      .label,
+                                  onTap: () {
+                                    _removeMenu();
+                                    entry.value.$3();
+                                  },
+                                ),
+                            const Divider(height: 12),
+                            const _SearchSectionTitle('KEYBOARD SHORTCUTS'),
+                            _SearchAction(
+                              icon: AppIcons.sliders,
+                              label: 'Shortcuts',
+                              onTap: _openShortcuts,
+                            ),
+                          ],
                         ),
-                        _SearchAction(
-                          icon: AppIcons.puzzle,
-                          label: 'Find module',
-                          shortcut: 'Ctrl+Shift+M',
-                        ),
-                        Divider(height: 12),
-                        _SearchSectionTitle('KEYBOARD SHORTCUTS'),
-                        _SearchAction(
-                          icon: AppIcons.zoomIn,
-                          label: 'Increase interface scale',
-                          shortcut: 'Ctrl++',
-                        ),
-                        _SearchAction(
-                          icon: AppIcons.zoomOut,
-                          label: 'Decrease interface scale',
-                          shortcut: 'Ctrl+-',
-                        ),
-                        _SearchAction(
-                          icon: AppIcons.sliders,
-                          label: 'Shortcuts',
-                          onTap: _openShortcuts,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
     Overlay.of(context).insert(_overlayEntry!);
@@ -2929,37 +3136,47 @@ class _GlobalSearchState extends State<_GlobalSearch>
       curve: AppTheme.hoverCurve,
       decoration: BoxDecoration(
         color: context.palette.searchField,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: DesktopMetrics.controlRadius,
       ),
       child: TapRegion(
         groupId: _tapRegionGroup,
         onTapOutside: (_) => _removeMenu(),
-        child: TextField(
-          key: const ValueKey<String>('global search field'),
-          controller: _controller,
-          focusNode: _focusNode,
-          onTapAlwaysCalled: true,
-          onTap: _toggleMenu,
-          onSubmitted: (value) {
-            if (value.trim().isNotEmpty) {
-              logI(LogSource.ui, 'поиск: ${value.trim()}');
-            }
-            _removeMenu();
-          },
-          textAlign: TextAlign.center,
-          style: TextStyle(color: context.palette.text, fontSize: 12),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: context.palette.searchField,
-            hintText: context.l10n.textSearchFilesSymbolsCtrlP152,
-            hintStyle: TextStyle(
-              color: context.palette.mutedText,
-              fontSize: 11,
+        child: CallbackShortcuts(
+          bindings: NavigationBindings.instance.callbacks({
+            NavigationAction.menuDown: _focusActions,
+            if (_overlayEntry != null) NavigationAction.dismiss: _removeMenu,
+            if (_overlayEntry != null) NavigationAction.next: _focusActions,
+          }),
+          child: TextField(
+            key: const ValueKey<String>('global search field'),
+            controller: _controller,
+            focusNode: _focusNode,
+            onTapAlwaysCalled: true,
+            onTap: _toggleMenu,
+            onChanged: (_) {
+              _showMenu();
+              _overlayEntry?.markNeedsBuild();
+            },
+            onEditingComplete: _focusActions,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: context.palette.text,
+              fontSize: DesktopMetrics.secondary,
             ),
-            prefixIcon: Icon(AppIcons.search, size: 16),
-            border: InputBorder.none,
-            contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            isDense: true,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: context.palette.searchField,
+              hintText:
+                  '${context.l10n.navigationSearch} (${NavigationBindings.instance.label(NavigationAction.quickActions)})',
+              hintStyle: TextStyle(
+                color: context.palette.mutedText,
+                fontSize: DesktopMetrics.caption,
+              ),
+              prefixIcon: Icon(AppIcons.search, size: 16),
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              isDense: true,
+            ),
           ),
         ),
       ),
@@ -2979,7 +3196,7 @@ class _SearchSectionTitle extends StatelessWidget {
       label,
       style: TextStyle(
         color: context.palette.mutedText,
-        fontSize: 10,
+        fontSize: DesktopMetrics.caption,
         fontWeight: FontWeight.bold,
         letterSpacing: .8,
       ),
@@ -3044,13 +3261,13 @@ class _HoverSearchActionState extends State<_HoverSearchAction> {
           child: AnimatedContainer(
             duration: AppTheme.hoverDuration,
             curve: AppTheme.hoverCurve,
-            height: 36,
+            height: DesktopMetrics.control,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               color: _hovered
                   ? context.palette.hover
                   : context.palette.hover.withAlpha(0),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: DesktopMetrics.controlRadius,
             ),
             child: Row(
               children: [
@@ -3084,12 +3301,12 @@ class _ShortcutDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Dialog(
     backgroundColor: context.palette.panel,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    shape: RoundedRectangleBorder(borderRadius: DesktopMetrics.panelRadius),
     child: SizedBox(
-      width: math.min(980, MediaQuery.sizeOf(context).width - 32),
-      height: math.min(700, MediaQuery.sizeOf(context).height - 48),
+      width: math.min(780, MediaQuery.sizeOf(context).width - 32),
+      height: math.min(660, MediaQuery.sizeOf(context).height - 48),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
         child: KeyboardShortcutsPanel(
           onClose: () {
             Navigator.of(context).pop();
@@ -3191,8 +3408,8 @@ class _ActivityRail extends StatelessWidget {
               icon: AppIcons.sliders,
               tooltip: context.l10n.textRailSettings129,
               onPressed: onRailSettings,
-              size: 36,
-              iconSize: 19,
+              size: DesktopMetrics.control,
+              iconSize: DesktopMetrics.icon,
             ),
             const SizedBox(height: 4),
             Expanded(
@@ -3216,6 +3433,7 @@ class _ActivityRail extends StatelessWidget {
                                 SectionId.profile =>
                                   context.l10n.textUserProfileButton153,
                                 SectionId.settings => 'configs',
+                                SectionId.devices => context.l10n.headset,
                                 SectionId.bugReport =>
                                   context.l10n.textBugReport154,
                                 _ => item.label,
@@ -3236,8 +3454,8 @@ class _ActivityRail extends StatelessWidget {
                               icon: item.icon,
                               tooltip: item.label,
                               onPressed: () => onExtension(item.module!),
-                              size: 40,
-                              iconSize: 20,
+                              size: DesktopMetrics.rail,
+                              iconSize: DesktopMetrics.railIcon,
                             ),
                           ),
                       ],
@@ -3298,7 +3516,7 @@ class _RailButtonState extends State<_RailButton> {
                   : widget.active
                   ? context.palette.panel
                   : context.palette.hover.withAlpha(0),
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: DesktopMetrics.controlRadius,
             ),
             child: Center(
               child: DesktopColorTransition(
@@ -3413,13 +3631,13 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                   child: Text(
                     group.name,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: DesktopMetrics.secondary),
                   ),
                 ),
                 Text(
                   '${group.nodeIds.length}',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: DesktopMetrics.caption,
                     color: context.palette.mutedText,
                   ),
                 ),
@@ -3429,8 +3647,8 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                   tooltip: hidden
                       ? context.l10n.textShow232
                       : context.l10n.textHide231,
-                  size: 26,
-                  iconSize: 15,
+                  size: DesktopMetrics.inline,
+                  iconSize: DesktopMetrics.smallIcon,
                   onPressed: group.nodeIds.isEmpty
                       ? null
                       : () => ref
@@ -3536,14 +3754,26 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
               opacity: hidden ? .52 : 1,
               child: DesktopHoverTile(
                 key: ValueKey('scene collection node ${node.id}'),
+                onContextMenu: () {
+                  final box =
+                      FocusManager.instance.primaryFocus?.context
+                              ?.findRenderObject()
+                          as RenderBox?;
+                  if (box != null) {
+                    widget.onNodeMenu(
+                      node,
+                      box.localToGlobal(box.size.center(Offset.zero)),
+                    );
+                  }
+                },
                 selected: selected,
                 selectedColor: selectedFill,
                 hoverColor: context.palette.hover,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: DesktopMetrics.controlRadius,
                 onTap: () => _selectSceneNode(node),
                 label: title,
                 child: SizedBox(
-                  height: 32,
+                  height: DesktopMetrics.compact,
                   child: Row(
                     children: [
                       DesktopIconButton(
@@ -3554,8 +3784,8 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                             ? AppIcons.caretDown
                             : AppIcons.caretRight,
                         tooltip: expanded ? 'Collapse object' : 'Expand object',
-                        size: 22,
-                        iconSize: 15,
+                        size: DesktopMetrics.inline,
+                        iconSize: DesktopMetrics.smallIcon,
                         onPressed: () => setState(() {
                           if (expanded) {
                             _expandedNodeIds.remove(node.id);
@@ -3584,7 +3814,7 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                             color: selected
                                 ? selectedText
                                 : context.palette.text,
-                            fontSize: 12,
+                            fontSize: DesktopMetrics.secondary,
                             fontWeight: selected
                                 ? FontWeight.w700
                                 : FontWeight.w400,
@@ -3597,8 +3827,8 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                         tooltip: hidden
                             ? context.l10n.textShow232
                             : context.l10n.textHide231,
-                        size: 24,
-                        iconSize: 16,
+                        size: DesktopMetrics.inline,
+                        iconSize: DesktopMetrics.smallIcon,
                         onPressed: () => hidden
                             ? widget.onShowNode(node)
                             : widget.onHideNode(node),
@@ -3618,7 +3848,7 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: context.palette.mutedText,
-                    fontSize: 10,
+                    fontSize: DesktopMetrics.caption,
                   ),
                 ),
               ),
@@ -3657,23 +3887,28 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
       child: ColoredBox(
         color: context.palette.background,
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           child: LayoutBuilder(
             builder: (context, constraints) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  height: _collectionExpanded
-                      ? math.min(260, constraints.maxHeight * .38)
-                      : 52,
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: math.max(
+                      DesktopMetrics.workspaceHeader,
+                      math.min(260, constraints.maxHeight * .38),
+                    ),
+                  ),
                   child: DesktopPane(
                     key: const ValueKey('scene objects block'),
                     color: context.palette.panel,
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 9, 8, 7),
+                        Container(
+                          height: DesktopMetrics.workspaceHeader,
+                          padding: DesktopMetrics.controlPadding,
                           child: Row(
                             children: [
                               const Icon(AppIcons.workflow, size: 16),
@@ -3695,8 +3930,8 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                                   key: const ValueKey('scene add module'),
                                   icon: AppIcons.add,
                                   tooltip: context.l10n.textAddModule158,
-                                  size: 26,
-                                  iconSize: 17,
+                                  size: DesktopMetrics.inline,
+                                  iconSize: DesktopMetrics.smallIcon,
                                   onPressed: widget.onAddModule == null
                                       ? null
                                       : () {
@@ -3715,8 +3950,8 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                                 key: const ValueKey('scene create group'),
                                 icon: AppIcons.folders,
                                 tooltip: context.l10n.sceneCreateGroup,
-                                size: 26,
-                                iconSize: 17,
+                                size: DesktopMetrics.inline,
+                                iconSize: DesktopMetrics.smallIcon,
                                 onPressed: () => _editGroup(),
                               ),
                               DesktopIconButton(
@@ -3727,8 +3962,8 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                                 tooltip: _collectionExpanded
                                     ? context.l10n.sceneCollapse
                                     : context.l10n.sceneExpand,
-                                size: 26,
-                                iconSize: 17,
+                                size: DesktopMetrics.inline,
+                                iconSize: DesktopMetrics.smallIcon,
                                 onPressed: () => setState(
                                   () => _collectionExpanded =
                                       !_collectionExpanded,
@@ -3738,7 +3973,7 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                           ),
                         ),
                         if (_collectionExpanded)
-                          Expanded(
+                          Flexible(
                             child: Scrollbar(
                               controller: _scroll,
                               child: SingleChildScrollView(
@@ -3770,7 +4005,9 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                                               size: 17,
                                             ),
                                           ),
-                                          style: const TextStyle(fontSize: 12),
+                                          style: const TextStyle(
+                                            fontSize: DesktopMetrics.secondary,
+                                          ),
                                         ),
                                       ),
                                       if (matchingNodes.isEmpty &&
@@ -3786,7 +4023,8 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                                             context.l10n.sceneNoObjects,
                                             style: TextStyle(
                                               color: context.palette.mutedText,
-                                              fontSize: 12,
+                                              fontSize:
+                                                  DesktopMetrics.secondary,
                                             ),
                                           ),
                                         )
@@ -3821,10 +4059,10 @@ class _WorkspaceScenePaneState extends ConsumerState<_WorkspaceScenePane> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: DesktopMetrics.gap),
                 Expanded(
                   child: WorkspaceInspector(
-                    key: ValueKey('scene inspector ${selectedNode?.id}'),
+                    key: ValueKey(graph.activeProjectId),
                     embedded: true,
                     node: selectedNode,
                     hidden:
@@ -4223,7 +4461,7 @@ class _ExplorerState extends State<_Explorer> {
                                               .textNoActiveModulesFound170,
                                           style: TextStyle(
                                             color: context.palette.mutedText,
-                                            fontSize: 12,
+                                            fontSize: DesktopMetrics.secondary,
                                           ),
                                         ),
                                       ),
@@ -4307,7 +4545,7 @@ class _ExplorerState extends State<_Explorer> {
                                           context.l10n.textNoModulesFound173,
                                           style: TextStyle(
                                             color: context.palette.mutedText,
-                                            fontSize: 12,
+                                            fontSize: DesktopMetrics.secondary,
                                           ),
                                         ),
                                       ),
@@ -4440,7 +4678,7 @@ class _ExplorerState extends State<_Explorer> {
                               context.l10n.textNoActiveWorkspaceItems178,
                               style: TextStyle(
                                 color: context.palette.mutedText,
-                                fontSize: 12,
+                                fontSize: DesktopMetrics.secondary,
                               ),
                             ),
                           ),
@@ -4495,15 +4733,15 @@ class _ModuleSearchField extends StatelessWidget {
         filled: true,
         fillColor: context.palette.searchField,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: DesktopMetrics.panelRadius,
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: DesktopMetrics.panelRadius,
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: DesktopMetrics.panelRadius,
           borderSide: BorderSide.none,
         ),
         contentPadding: const EdgeInsets.symmetric(vertical: 9),
@@ -4579,11 +4817,11 @@ class _WorkspaceSceneCollectionState extends State<_WorkspaceSceneCollection> {
         selected: selected,
         selectedColor: context.palette.text.withAlpha(44),
         hoverColor: context.palette.text.withAlpha(30),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: DesktopMetrics.controlRadius,
         onTap: selectable ? () => widget.onSelected(node) : null,
         label: title,
         child: SizedBox(
-          height: 30,
+          height: DesktopMetrics.compact,
           child: Row(
             children: [
               Icon(
@@ -4605,7 +4843,7 @@ class _WorkspaceSceneCollectionState extends State<_WorkspaceSceneCollection> {
                     color: selected
                         ? context.palette.text
                         : context.palette.mutedText,
-                    fontSize: 12,
+                    fontSize: DesktopMetrics.secondary,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                   ),
                 ),
@@ -4616,8 +4854,8 @@ class _WorkspaceSceneCollectionState extends State<_WorkspaceSceneCollection> {
                     key: const ValueKey('module settings button'),
                     icon: AppIcons.more,
                     tooltip: context.l10n.textModuleSettings301,
-                    size: 24,
-                    iconSize: 16,
+                    size: DesktopMetrics.inline,
+                    iconSize: DesktopMetrics.smallIcon,
                     onPressed: () {
                       final box = buttonContext.findRenderObject() as RenderBox;
                       widget.onModuleSettings(
@@ -4676,7 +4914,7 @@ class _WorkspaceSceneCollectionState extends State<_WorkspaceSceneCollection> {
               key: const ValueKey('scene collection search'),
               controller: _search,
               onChanged: (value) => setState(() => _query = value),
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: DesktopMetrics.secondary),
               decoration: InputDecoration(
                 hintText: 'Search objects',
                 prefixIcon: const Icon(AppIcons.search, size: 16),
@@ -4712,7 +4950,7 @@ class _WorkspaceSceneCollectionState extends State<_WorkspaceSceneCollection> {
                 'No objects found',
                 style: TextStyle(
                   color: context.palette.mutedText,
-                  fontSize: 12,
+                  fontSize: DesktopMetrics.secondary,
                 ),
               ),
             ),
@@ -4738,8 +4976,8 @@ class _ExplorerActionButton extends StatelessWidget {
     icon: icon,
     tooltip: tooltip,
     onPressed: onPressed,
-    size: 27,
-    iconSize: 17,
+    size: DesktopMetrics.inline,
+    iconSize: DesktopMetrics.smallIcon,
   );
 }
 
@@ -4803,7 +5041,7 @@ class _ModuleItemState extends State<_ModuleItem> {
                   : _hovered
                   ? context.palette.hover
                   : context.palette.hover.withAlpha(0),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: DesktopMetrics.panelRadius,
             ),
             child: Opacity(
               opacity: widget.hidden ? .58 : 1,
@@ -4822,7 +5060,7 @@ class _ModuleItemState extends State<_ModuleItem> {
                       widget.module.displayName(context),
                       style: TextStyle(
                         color: context.palette.text,
-                        fontSize: 12,
+                        fontSize: DesktopMetrics.secondary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -4841,8 +5079,8 @@ class _ModuleItemState extends State<_ModuleItem> {
                                 box.localToGlobal(Offset(0, box.size.height)),
                               );
                             },
-                            size: 27,
-                            iconSize: 16,
+                            size: DesktopMetrics.inline,
+                            iconSize: DesktopMetrics.smallIcon,
                           )
                         : widget.onCanvas
                         ? Icon(
@@ -4889,7 +5127,7 @@ class _EditorTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      const actionSpace = 46.0;
+      const actionSpace = DesktopMetrics.compact + 2 * DesktopMetrics.gap;
       final explorerSpace = showExplorerToggle ? 38.0 : 0.0;
       final tabsFit =
           tabs.length * 205 + actionSpace <=
@@ -4897,6 +5135,7 @@ class _EditorTabs extends StatelessWidget {
       final tabWidgets = [
         for (final tab in tabs)
           _EditorTab(
+            key: ValueKey(tab.id),
             tab: tab,
             selected: active == tab.id,
             onSelect: () => onSelect(tab.id),
@@ -4904,7 +5143,7 @@ class _EditorTabs extends StatelessWidget {
           ),
       ];
       final createAction = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: _EditorTabAction(
           key: const ValueKey<String>('create new tab button'),
           icon: AppIcons.add,
@@ -4927,10 +5166,10 @@ class _EditorTabs extends StatelessWidget {
                         children: [...tabWidgets, createAction],
                       ),
                     )
-                  : ListView(
+                  : SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       padding: EdgeInsets.zero,
-                      children: tabWidgets,
+                      child: Row(children: tabWidgets),
                     ),
             ),
             if (!tabsFit) createAction,
@@ -4954,6 +5193,7 @@ class _EditorTabs extends StatelessWidget {
 
 class _EditorTab extends StatefulWidget {
   const _EditorTab({
+    super.key,
     required this.tab,
     required this.selected,
     required this.onSelect,
@@ -4986,7 +5226,7 @@ class _EditorTabState extends State<_EditorTab> {
           duration: AppTheme.hoverDuration,
           curve: AppTheme.hoverCurve,
           width: 205,
-          height: 35,
+          height: DesktopMetrics.control,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: widget.selected
@@ -5025,8 +5265,8 @@ class _EditorTabState extends State<_EditorTab> {
                     icon: AppIcons.close,
                     tooltip: context.l10n.textCloseTab183,
                     onPressed: widget.onClose,
-                    size: 22,
-                    iconSize: 14,
+                    size: DesktopMetrics.inline,
+                    iconSize: DesktopMetrics.smallIcon,
                   ),
                 ),
               ),
@@ -5055,8 +5295,8 @@ class _EditorTabAction extends StatelessWidget {
     icon: icon,
     tooltip: tooltip,
     onPressed: onPressed,
-    size: 30,
-    iconSize: 17,
+    size: DesktopMetrics.compact,
+    iconSize: DesktopMetrics.smallIcon,
   );
 }
 
@@ -5203,7 +5443,10 @@ class _ModuleEditorDialogState extends State<_ModuleEditorDialog> {
               alignment: Alignment.centerLeft,
               child: Text(
                 context.l10n.textMarketplaceCover192,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: DesktopMetrics.body,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -5211,7 +5454,7 @@ class _ModuleEditorDialogState extends State<_ModuleEditorDialog> {
               height: 140,
               width: double.infinity,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: DesktopMetrics.panelRadius,
                 child: CatalogCover(
                   color: Color(
                     0xFF000000 |
@@ -5317,7 +5560,7 @@ class _ModuleEditorDialogState extends State<_ModuleEditorDialog> {
                           color: Color(
                             0xFF000000 | int.parse(color, radix: 16),
                           ),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: DesktopMetrics.panelRadius,
                         ),
                         child: color == _coverColor
                             ? const Icon(
@@ -5336,7 +5579,10 @@ class _ModuleEditorDialogState extends State<_ModuleEditorDialog> {
               controller: _uiSchema,
               minLines: 4,
               maxLines: 8,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                fontSize: DesktopMetrics.caption,
+              ),
               decoration: InputDecoration(
                 labelText: context.l10n.textDeclarativeManifestUISchemaJSON196,
                 errorText: _schemaError,
@@ -5347,7 +5593,7 @@ class _ModuleEditorDialogState extends State<_ModuleEditorDialog> {
               context.l10n.textCoverAndUIMetadataAreSavedLocally197,
               style: TextStyle(
                 color: context.palette.mutedText,
-                fontSize: 10,
+                fontSize: DesktopMetrics.caption,
                 height: 1.4,
               ),
             ),
@@ -5602,7 +5848,7 @@ class _ExtensionExplorerItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: context.palette.mutedText,
-                      fontSize: 10,
+                      fontSize: DesktopMetrics.caption,
                     ),
                   ),
                 ],
@@ -5673,7 +5919,7 @@ class _ExplorerItem extends StatelessWidget {
       onTap: onTap,
       selected: selected,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(
           children: [
             Icon(
@@ -5693,7 +5939,7 @@ class _ExplorerItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: context.palette.mutedText,
-                      fontSize: 10,
+                      fontSize: DesktopMetrics.caption,
                     ),
                   ),
                 ],
@@ -5732,7 +5978,7 @@ class _TerminalPanel extends StatelessWidget {
                       child: Text(
                         context.l10n.textTERMINAL219,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: DesktopMetrics.secondary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -5742,7 +5988,7 @@ class _TerminalPanel extends StatelessWidget {
                     Text(
                       context.l10n.textOUTPUT220,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: DesktopMetrics.secondary,
                         color: context.palette.mutedText,
                       ),
                     ),
@@ -5773,7 +6019,7 @@ class _TerminalPanel extends StatelessWidget {
                 'engine ~/project % npm run build\n> engine@0.2.2 build\n> Compiling core modules...\n[BUILD] core-renderer v2.4kb  ✓\n[BUILD] physics-engine v8.1kb  ✓\n[BUILD] Done in 1.34s ✓',
                 style: TextStyle(
                   fontFamily: 'monospace',
-                  fontSize: 12,
+                  fontSize: DesktopMetrics.secondary,
                   height: 1.45,
                   // Terminal output keeps its green accent in both
                   // appearances, just tuned per brightness for contrast.
@@ -5854,6 +6100,8 @@ class _SectionBody extends ConsumerWidget {
         return const DashboardScreen();
       case SectionId.devices:
         return const DevicesScreen();
+      case SectionId.calibration:
+        return const CalibrationScreen();
       case SectionId.session:
         return const SessionScreen();
       case SectionId.pipeline:

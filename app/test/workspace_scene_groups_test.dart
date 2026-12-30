@@ -92,8 +92,8 @@ void main() {
         const Offset(24, 36),
       );
       await tester.pumpAndSettle();
-      expect(a.position, const Offset(4920, 4930));
-      expect(b.position, const Offset(5320, 4930));
+      expect(a.position, const Offset(4924, 4936));
+      expect(b.position, const Offset(5324, 4936));
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.tap(row(a.id));
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
@@ -360,7 +360,7 @@ void main() {
         await tester.pumpAndSettle();
         final hint = find.byKey(const ValueKey('workspace canvas hint false'));
         final canvas = tester.getRect(find.byType(InteractiveViewer));
-        expect(tester.getRect(hint).left - canvas.left, closeTo(34 * 1.2, .01));
+        expect(tester.getRect(hint).left - canvas.left, closeTo(34, .01));
         await tester.drag(
           hint,
           Offset(direction * tester.getSize(hint).width, 0),

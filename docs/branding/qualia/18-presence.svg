@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Qualia Engine · Присутствие</title>
+  <path id="profile" d="M231 43C164 110 163 168 188 211L231 264L194 274C190 330 181 333 132 315Q139 396 242 469C-26 413 -12 108 231 43Z"/>
+  <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#profile" transform="translate(512 0) scale(-1 1)"/>
+</svg>

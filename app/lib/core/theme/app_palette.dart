@@ -29,7 +29,7 @@ class AppPalette {
     panel: Color(0xFF181818),
     hover: Color(0xFF242424),
     text: Color(0xFFBDBDBD),
-    mutedText: Color(0xFF858585),
+    mutedText: Color(0xFF969696),
   );
 
   /// White appearance mirrored from [dark]: same roles, inverted ramp.
@@ -41,7 +41,7 @@ class AppPalette {
     panel: Color(0xFFFFFFFF),
     hover: Color(0xFFECECEE),
     text: Color(0xFF303034),
-    mutedText: Color(0xFF7B7B82),
+    mutedText: Color(0xFF66666D),
   );
 
   /// Which appearance this palette renders.

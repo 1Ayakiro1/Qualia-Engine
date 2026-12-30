@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+import 'package:flutter/foundation.dart';
 
 import 'dart:ffi';
 
@@ -13,7 +13,7 @@ import 'runtime_events.dart';
 /// Native handles stay on the acquisition isolate. One outstanding block is
 /// allowed; the bounded liblsl buffer supplies backpressure, not an unbounded
 /// Dart mailbox. Shutdown waits for native resource cleanup.
-class LslRuntimeSource {
+class LslRuntimeSource extends ChangeNotifier {
   LslRuntimeSource(this.path, {RuntimeEventHub? events})
     : events = events ?? RuntimeEventHub.instance;
 
@@ -47,8 +47,10 @@ class LslRuntimeSource {
         _commands = message;
         if (_stopRequested) _commands?.send('stop');
       } else if (message == 'ready') {
+        if (_stopRequested) return;
         active = stream;
         events.useExternalSource(true);
+        notifyListeners();
         ready.complete(true);
         _commands?.send('next');
       } else if (message is List && message.first is TransferableTypedData) {
@@ -63,6 +65,7 @@ class LslRuntimeSource {
               channels: stream.channels,
               timestampSeconds: message[1] as double,
               sourceId: stream.sourceId,
+              correction: message[2] as (double, double)?,
             );
           }
           if (!_stopRequested) _commands?.send('next');
@@ -80,6 +83,7 @@ class LslRuntimeSource {
         _messages = null;
         _commands = null;
         messages.close();
+        notifyListeners();
         if (!stopped.isCompleted) stopped.complete();
       }
     });
@@ -131,12 +135,19 @@ void _acquire(List<Object> args) async {
       throw StateError('LSL format changed since discovery; refresh streams');
     }
     host.send('ready');
+    final clock = Stopwatch()..start();
+    var nextCheck = 0;
+    (double, double)? correction;
     await for (final command in commands) {
       if (command == 'stop') break;
       if (command != 'next') continue;
       final frames = bindings.pullLsl(inlet, buffer, 8192, channels, timestamp);
       if (frames < 0) throw StateError('LSL pull failed ($frames)');
       if (frames > 0) {
+        if (clock.elapsedMilliseconds >= nextCheck) {
+          correction = bindings.lslClockCorrection(inlet);
+          nextCheck = clock.elapsedMilliseconds + 1000;
+        }
         final count = frames * channels.value;
         if (channels.value < 1 || count > 8192) {
           throw StateError('Invalid LSL dimensions');
@@ -147,6 +158,7 @@ void _acquire(List<Object> args) async {
                 .asUint8List(),
           ]),
           timestamp.value,
+          correction,
         ]);
       } else {
         // No blocking native wait; shutdown remains responsive even on loss.

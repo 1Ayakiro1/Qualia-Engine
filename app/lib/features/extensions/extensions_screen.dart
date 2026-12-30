@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 
@@ -157,7 +158,7 @@ class _ExtensionInspector extends StatelessWidget {
             context.l10n.textEXTENSIONINSPECTOR409,
             style: TextStyle(
               color: context.palette.mutedText,
-              fontSize: 11,
+              fontSize: DesktopMetrics.caption,
               letterSpacing: 1,
               fontWeight: FontWeight.bold,
             ),
@@ -174,12 +175,12 @@ class _ExtensionInspector extends StatelessWidget {
             )
           else ...[
             Icon(extension!.icon, size: 26, color: context.palette.text),
-            const SizedBox(height: 12),
+            const SizedBox(height: DesktopMetrics.inset),
             Text(
               extension!.name,
               style: TextStyle(
                 color: context.palette.text,
-                fontSize: 17,
+                fontSize: DesktopMetrics.heading,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -191,13 +192,19 @@ class _ExtensionInspector extends StatelessWidget {
             const Spacer(),
             Text(
               'ID  ${extension!.id}',
-              style: TextStyle(color: context.palette.mutedText, fontSize: 12),
+              style: TextStyle(
+                color: context.palette.mutedText,
+                fontSize: DesktopMetrics.secondary,
+              ),
             ),
             Text(
               context.l10n.textCategoryArg0411(
                 (extension!.category).toString(),
               ),
-              style: TextStyle(color: context.palette.mutedText, fontSize: 12),
+              style: TextStyle(
+                color: context.palette.mutedText,
+                fontSize: DesktopMetrics.secondary,
+              ),
             ),
           ],
         ],
@@ -229,7 +236,7 @@ class _ExtensionDetails extends StatelessWidget {
                   extension.name,
                   style: TextStyle(
                     color: context.palette.text,
-                    fontSize: 24,
+                    fontSize: DesktopMetrics.pageTitle,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -238,12 +245,12 @@ class _ExtensionDetails extends StatelessWidget {
                 Icon(AppIcons.downloaded, color: context.palette.mutedText),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           Text(
             context.hostLabel(extension.description),
             style: TextStyle(color: context.palette.mutedText, height: 1.45),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: DesktopMetrics.page),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -266,16 +273,25 @@ class _ExtensionDetails extends StatelessWidget {
           const SizedBox(height: 30),
           Text(
             context.l10n.textExtensionDetails415,
-            style: TextStyle(color: context.palette.text, fontSize: 16),
+            style: TextStyle(
+              color: context.palette.text,
+              fontSize: DesktopMetrics.subheading,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           Text(
             'ID  ${extension.id}',
-            style: TextStyle(color: context.palette.mutedText, fontSize: 12),
+            style: TextStyle(
+              color: context.palette.mutedText,
+              fontSize: DesktopMetrics.secondary,
+            ),
           ),
           Text(
             context.l10n.textCategoryArg0416((extension.category).toString()),
-            style: TextStyle(color: context.palette.mutedText, fontSize: 12),
+            style: TextStyle(
+              color: context.palette.mutedText,
+              fontSize: DesktopMetrics.secondary,
+            ),
           ),
         ],
       ),

@@ -80,11 +80,30 @@ class WorkspaceNode {
        preferredHeight = height != null && height.isFinite
            ? height.clamp(0, maxSize)
            : 0;
+  factory WorkspaceNode.logic(LogicBlockType type, Offset position) =>
+      WorkspaceNode(
+        id: WorkspaceId.create(
+          type == LogicBlockType.junction ? 'junction' : 'logic',
+        ),
+        module: LogicBlocks.module(type),
+        kind: WorkspaceNodeKind.logic,
+        logicType: type,
+        position: position,
+        width: type == LogicBlockType.junction ? 28 : defaultWidth,
+        inputs: LogicBlocks.inputs(type),
+        outputs: LogicBlocks.outputs(type),
+        settings: LogicBlocks.defaults(type),
+      );
+
   final String id;
   final WorkspaceNodeKind kind;
   final LogicBlockType logicType;
   bool get isLogic => kind == WorkspaceNodeKind.logic;
   bool get isJunction => isLogic && logicType == LogicBlockType.junction;
+  bool get isHeadset => isLogic && logicType == LogicBlockType.headset;
+  bool get isEegReplay => isLogic && logicType == LogicBlockType.eegReplay;
+  // Local consent belongs to this instance and connection, never the document.
+  ({String project, Object connection})? headsetBinding;
   SystemModule module;
   Offset position;
   WorkspaceNodeColor headerColor;
@@ -99,10 +118,29 @@ class WorkspaceNode {
   final Map<String, WorkspacePortType> outputTypes;
   String portLabel(String port, bool output) =>
       (output ? outputLabels : inputLabels)[port] ?? port;
-  WorkspacePortType portType(String port, bool output) =>
-      (output ? outputTypes : inputTypes)[port] ?? WorkspacePortType.any;
-  WorkspaceNodeColor portColor(String port, bool output) =>
-      (output ? outputColors : inputColors)[port] ?? WorkspaceNodeColor.none;
+  WorkspacePortType portType(String port, bool output) {
+    if (isEegReplay && output) return WorkspacePortType.object;
+    if (isHeadset && output) {
+      return port == 'signal'
+          ? WorkspacePortType.object
+          : WorkspacePortType.number;
+    }
+    return (output ? outputTypes : inputTypes)[port] ?? WorkspacePortType.any;
+  }
+
+  WorkspaceNodeColor portColor(String port, bool output) {
+    // The two handles of a junction share a single visible dot. Older graphs
+    // can also carry a color on just one of the handles.
+    if (isJunction) {
+      if (headerColor != WorkspaceNodeColor.none) return headerColor;
+      return outputColors['output'] ??
+          inputColors['input'] ??
+          WorkspaceNodeColor.none;
+    }
+    return (output ? outputColors : inputColors)[port] ??
+        WorkspaceNodeColor.none;
+  }
+
   static const defaultWidth = 300.0;
   static const minWidth = 280.0;
   static const maxSize = 2000.0;
@@ -195,7 +233,9 @@ class WorkspaceNode {
       ),
       width: (json['width'] as num?)?.toDouble() ?? defaultWidth,
       height: (json['height'] as num?)?.toDouble(),
-      inputs: isLogic ? ['input'] : List<String>.from(json['inputs'] as List),
+      inputs: isLogic
+          ? LogicBlocks.inputs(logicType!)
+          : List<String>.from(json['inputs'] as List),
       outputs: isLogic
           ? LogicBlocks.outputs(logicType!)
           : List<String>.from(json['outputs'] as List),

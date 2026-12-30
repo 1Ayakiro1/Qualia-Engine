@@ -21,6 +21,77 @@ enum NavigationAction {
   scaleUp,
   scaleDown,
   scaleReset,
+  nextTab,
+  previousTab,
+  closeTab,
+  createTab,
+  focusCanvas,
+  addHeadset,
+  quickActions,
+}
+
+bool get editingText =>
+    FocusManager.instance.primaryFocus?.context
+        ?.findAncestorStateOfType<EditableTextState>() !=
+    null;
+
+/// Graph commands must never consume text selection, typing or local undo.
+class WorkspaceActivator extends SingleActivator {
+  const WorkspaceActivator(super.trigger, {super.control, super.shift});
+
+  @override
+  bool accepts(KeyEvent event, HardwareKeyboard state) =>
+      !editingText && super.accepts(event, state);
+}
+
+class _NavigationActivator extends SingleActivator {
+  _NavigationActivator(NavigationChord chord)
+    : super(
+        chord.key,
+        control: chord.control,
+        shift: chord.shift,
+        alt: chord.alt,
+        meta: chord.meta,
+      );
+
+  @override
+  bool accepts(KeyEvent event, HardwareKeyboard state) {
+    if (!super.accepts(event, state)) return false;
+    if (!editingText ||
+        trigger == LogicalKeyboardKey.tab ||
+        trigger == LogicalKeyboardKey.escape) {
+      return true;
+    }
+    // Unmodified printable keys, cursor movement and editing belong to the field,
+    // even when assigned to a custom command in the shortcut editor.
+    if (!control &&
+        !meta &&
+        !alt &&
+        (trigger.keyLabel.length == 1 ||
+            event.character != null ||
+            const [
+              LogicalKeyboardKey.enter,
+              LogicalKeyboardKey.numpadEnter,
+              LogicalKeyboardKey.space,
+              LogicalKeyboardKey.backspace,
+              LogicalKeyboardKey.delete,
+              LogicalKeyboardKey.arrowLeft,
+              LogicalKeyboardKey.arrowRight,
+              LogicalKeyboardKey.home,
+              LogicalKeyboardKey.end,
+            ].contains(trigger))) {
+      return false;
+    }
+    return !((control || meta) &&
+        const [
+          LogicalKeyboardKey.keyA,
+          LogicalKeyboardKey.keyC,
+          LogicalKeyboardKey.keyV,
+          LogicalKeyboardKey.keyX,
+          LogicalKeyboardKey.keyY,
+          LogicalKeyboardKey.keyZ,
+        ].contains(trigger));
+  }
 }
 
 class NavigationChord {
@@ -33,13 +104,7 @@ class NavigationChord {
   });
   final LogicalKeyboardKey key;
   final bool control, shift, alt, meta;
-  SingleActivator get activator => SingleActivator(
-    key,
-    control: control,
-    shift: shift,
-    alt: alt,
-    meta: meta,
-  );
+  SingleActivator get activator => _NavigationActivator(this);
   String get label => [
     if (control) 'Ctrl',
     if (alt) 'Alt',
@@ -125,6 +190,27 @@ class NavigationBindings extends ChangeNotifier {
     NavigationAction.findModule: [
       NavigationChord(LogicalKeyboardKey.keyM, control: true, shift: true),
     ],
+    NavigationAction.nextTab: [
+      NavigationChord(LogicalKeyboardKey.tab, control: true),
+    ],
+    NavigationAction.previousTab: [
+      NavigationChord(LogicalKeyboardKey.tab, control: true, shift: true),
+    ],
+    NavigationAction.closeTab: [
+      NavigationChord(LogicalKeyboardKey.keyW, control: true),
+    ],
+    NavigationAction.createTab: [
+      NavigationChord(LogicalKeyboardKey.keyT, control: true),
+    ],
+    NavigationAction.focusCanvas: [
+      NavigationChord(LogicalKeyboardKey.digit1, alt: true),
+    ],
+    NavigationAction.addHeadset: [
+      NavigationChord(LogicalKeyboardKey.keyB, control: true, shift: true),
+    ],
+    NavigationAction.quickActions: [
+      NavigationChord(LogicalKeyboardKey.keyP, control: true),
+    ],
     NavigationAction.scaleUp: [
       NavigationChord(LogicalKeyboardKey.equal, control: true),
       NavigationChord(LogicalKeyboardKey.equal, control: true, shift: true),
@@ -165,11 +251,8 @@ class NavigationBindings extends ChangeNotifier {
   }
 
   bool _keyEvent(KeyEvent event) {
-    final editing =
-        FocusManager.instance.primaryFocus?.context
-            ?.findAncestorStateOfType<EditableTextState>() !=
-        null;
-    if (editing &&
+    if (editingText &&
+        event.logicalKey != LogicalKeyboardKey.tab &&
         !HardwareKeyboard.instance.isControlPressed &&
         !HardwareKeyboard.instance.isAltPressed &&
         !HardwareKeyboard.instance.isMetaPressed &&
@@ -263,11 +346,34 @@ class NavigationBindings extends ChangeNotifier {
     NavigationChord chord,
   ) async {
     if (conflict(action, chord) != null) return false;
-    _overrides[action] = [chord];
+    final original = defaults[action]!;
+    if (original.length == 1 && original.single.label == chord.label) {
+      _overrides.remove(action);
+    } else {
+      _overrides[action] = [chord];
+    }
     _revision++;
     notifyListeners();
     await _save();
     return true;
+  }
+
+  bool isModified(NavigationAction action) => _overrides.containsKey(action);
+
+  NavigationAction? resetConflict(NavigationAction action) {
+    for (final chord in defaults[action]!) {
+      final owner = conflict(action, chord);
+      if (owner != null) return owner;
+    }
+    return null;
+  }
+
+  Future<void> resetBinding(NavigationAction action) async {
+    if (resetConflict(action) != null || !isModified(action)) return;
+    _overrides.remove(action);
+    _revision++;
+    notifyListeners();
+    await _save();
   }
 
   Future<void> reset() async {
@@ -325,8 +431,17 @@ class _NavigationScopeState extends State<NavigationScope> {
             FocusManager.instance.primaryFocus?.previousFocus(),
       }),
       child: Shortcuts(
-        shortcuts: NavigationBindings.instance.activationShortcuts,
-        child: widget.child,
+        shortcuts: {
+          ...NavigationBindings.instance.activationShortcuts,
+          for (final key in NavigationBindings.instance.chords(
+            NavigationAction.dismiss,
+          ))
+            key.activator: const DismissIntent(),
+        },
+        child: FocusTraversalGroup(
+          policy: WidgetOrderTraversalPolicy(),
+          child: widget.child,
+        ),
       ),
     ),
   );

@@ -76,6 +76,7 @@ void main() {
           ),
         );
         for (final control in controls) {
+          expect(tester.getSize(find.byWidget(control)).height, 36);
           final materials = tester.widgetList<Material>(
             find.descendant(
               of: find.byWidget(control),

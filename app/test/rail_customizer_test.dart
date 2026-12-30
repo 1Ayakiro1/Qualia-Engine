@@ -42,6 +42,8 @@ void main() {
         'section:settings',
         'section:dashboard',
         'section:modules',
+        'section:devices',
+        'section:calibration',
       ]);
       expect(order.toSet().length, order.length);
       c.place('section:settings', 0, atBottom: true);

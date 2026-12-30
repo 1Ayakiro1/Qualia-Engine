@@ -98,6 +98,7 @@ void main() {
       expect(block.sampleRate, 250);
       expect(block.samples.take(6), [0, 0, 1, -1, 2, -2]);
       expect(block.timestampSeconds, 10);
+      expect(block.correction, (-.025, .001));
       await source.stop().timeout(const Duration(seconds: 5));
       expect(source.active, isNull);
       expect(await source.start(streams.single), isTrue);

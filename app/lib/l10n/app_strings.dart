@@ -10,6 +10,8 @@ extension AppStrings on BuildContext {
     'validate' => l10n.logicValidate,
     'script' => l10n.logicScript,
     'junction' => 'Junction',
+    'headset' => l10n.headset,
+    'eegReplay' => l10n.eegReplay,
     _ => l10n.logicBlocks,
   };
   AppLocalizations get l10n =>
@@ -133,6 +135,8 @@ extension AppStrings on BuildContext {
     "Обзор" => l10n.textDashboard36,
     "Состояние системы" => l10n.textSystemStatus37,
     "Устройства" => l10n.textDevices38,
+    'Калибровка' => l10n.calibration,
+    'Нейроинтерфейс' => l10n.headset,
     "HAL, подключение плат" => l10n.textHALBoardConnections39,
     "Сессия" => l10n.textSession40,
     "Запись и live-метрики" => l10n.textRecordingAndLiveMetrics41,

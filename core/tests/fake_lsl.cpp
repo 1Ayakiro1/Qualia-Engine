@@ -33,6 +33,13 @@ EXPORT void* lsl_create_inlet(void*, int32_t, int32_t, int32_t) {
 }
 EXPORT void lsl_open_stream(void*, double, int32_t* error) { *error = 0; }
 EXPORT void lsl_destroy_inlet(void* inlet) { delete static_cast<int*>(inlet); }
+EXPORT double lsl_time_correction_ex(void*, double* remote, double* uncertainty,
+                                     double, int* error) {
+  *remote = 10.0;
+  *uncertainty = 0.001;
+  *error = 0;
+  return -0.025;
+}
 EXPORT unsigned long lsl_pull_chunk_f(void* inlet, float* data, double* stamps,
     unsigned long capacity, unsigned long stamp_capacity, double, int32_t* error) {
   *error = 0;

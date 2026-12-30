@@ -140,6 +140,7 @@ class AppModeController extends Notifier<AppMode> {
 enum SectionId {
   dashboard,
   devices,
+  calibration,
   session,
   pipeline,
   spectrogram,

@@ -19,7 +19,7 @@ import '../../core/session/session_store.dart';
 import '../../state/render_preferences.dart';
 import '../../core/render/frame_gate.dart';
 import '../../core/session/session_recorder.dart';
-import '../../state/lsl_source.dart';
+import '../../state/headset.dart';
 import '../common/widgets.dart';
 
 class _SessionRecord {
@@ -124,7 +124,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   void _start() {
     if (_saving || _running) return;
-    final source = ref.read(lslSourceProvider)?.active;
+    final source = ref.read(headsetProvider).active;
     final bool viaCore =
         _coreOnline &&
         (source == null || (source.channels == 1 && source.nominalRate == 256));
@@ -176,7 +176,6 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       _recorder = SessionRecorder();
       _frameGate = FrameGate();
       _storageError = null;
-      final source = ref.read(lslSourceProvider)?.active;
       _sourceId = source?.sourceId ?? 'simulator';
       _sampleRate = source?.nominalRate ?? 256;
       _channels = source?.channels ?? 1;

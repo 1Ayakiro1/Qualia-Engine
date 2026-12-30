@@ -1,3 +1,4 @@
+import '../theme/desktop_metrics.dart';
 import '../theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 
@@ -69,11 +70,14 @@ class _LogConsoleScreenState extends ConsumerState<LogConsoleScreen> {
       final directory = LogLocations.sessionLogDir();
       await directory.create(recursive: true);
       if (!mounted) return;
-      _watcher = directory.watch().listen((event) {
-        if (event.path.endsWith('latest.log')) unawaited(_poll());
-      }, onError: (Object error) {
-        // An unsupported filesystem watcher must not crash the console.
-      });
+      _watcher = directory.watch().listen(
+        (event) {
+          if (event.path.endsWith('latest.log')) unawaited(_poll());
+        },
+        onError: (Object error) {
+          // An unsupported filesystem watcher must not crash the console.
+        },
+      );
       await _openTail();
     } catch (_) {
       if (mounted) setState(() => _fileMissing = true);
@@ -276,7 +280,7 @@ class _LogConsoleScreenState extends ConsumerState<LogConsoleScreen> {
                     vertical: 12,
                   ),
                 ),
-                style: const TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: DesktopMetrics.body),
               ),
             ),
             Padding(
@@ -287,7 +291,7 @@ class _LogConsoleScreenState extends ConsumerState<LogConsoleScreen> {
                     context.l10n.textLEVELS9,
                     style: TextStyle(
                       color: context.palette.mutedText,
-                      fontSize: 11,
+                      fontSize: DesktopMetrics.caption,
                       letterSpacing: 1,
                       fontWeight: FontWeight.w600,
                     ),
@@ -350,7 +354,7 @@ class _LogConsoleScreenState extends ConsumerState<LogConsoleScreen> {
                                   ),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: context.palette.mutedText,
-                              fontSize: 13,
+                              fontSize: DesktopMetrics.secondary,
                             ),
                           ),
                         ),
@@ -369,7 +373,7 @@ class _LogConsoleScreenState extends ConsumerState<LogConsoleScreen> {
                                   e.formatted,
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     fontFamily: 'monospace',
-                                    fontSize: 13,
+                                    fontSize: DesktopMetrics.secondary,
                                     height: 1.35,
                                     color: _levelColor(
                                       context,
@@ -449,7 +453,7 @@ class _LogHeader extends StatelessWidget {
                           context.l10n.textDebugTerminal13,
                           style: TextStyle(
                             color: context.palette.text,
-                            fontSize: 15,
+                            fontSize: DesktopMetrics.body,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -515,8 +519,8 @@ class _LogIconButton extends StatelessWidget {
       icon: icon,
       tooltip: tooltip,
       onPressed: onPressed,
-      size: 36,
-      iconSize: 19,
+      size: DesktopMetrics.control,
+      iconSize: DesktopMetrics.icon,
       active: active,
     ),
   );
@@ -571,7 +575,7 @@ class _LogLevelButtonState extends State<_LogLevelButton> {
             color: widget.selected || _hovered
                 ? context.palette.hover
                 : context.palette.hover.withAlpha(0),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: DesktopMetrics.controlRadius,
           ),
           child: Center(
             child: Text(
@@ -580,7 +584,7 @@ class _LogLevelButtonState extends State<_LogLevelButton> {
                 color: widget.selected
                     ? context.palette.text
                     : context.palette.mutedText,
-                fontSize: 11,
+                fontSize: DesktopMetrics.caption,
                 fontWeight: FontWeight.w600,
                 letterSpacing: .3,
               ),

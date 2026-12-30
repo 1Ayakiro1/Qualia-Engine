@@ -22,6 +22,12 @@ it contains `project`, optional `revision`, and declarative `dependencies`.
 The graph in `project` is bounded to 500 nodes, 8,000 links, and 200
 annotations. Node IDs are instance IDs; module slugs are package identities.
 
+The bundled [Visual work](LOGIC_BLOCKS.md#visual-work) example uses a
+`kind: "logic"`, `logicType: "eegReplay"` source (internal API 1.1.0). It has
+no inputs and one object output, `features`. Its fixed power shares live in the
+engine. Exported projects contain the graph and editable scripts, not raw EEG,
+a file path, the playback cursor or a request to start playback on import.
+
 `entities.json` is a readable index of node IDs and module metadata. It is
 redundant by design and must not override `project.json`. `variables.json`
 contains per-instance settings. `state.json` contains host-owned visibility

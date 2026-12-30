@@ -54,6 +54,15 @@ class AiApiTests(unittest.TestCase):
                          {"initialize", *call("engine.context")["result"]["capabilities"]})
         self.assertEqual(description["layers"]["internal"]["routing"], "host-owned-links-only")
         self.assertEqual(description["layers"]["middle"]["protocol"], 1)
+        source = description["layers"]["internal"]["headsetSource"]
+        self.assertEqual(source["inputs"], [])
+        self.assertEqual(source["outputs"], {"signal": "object", "level": "number", "movement": "number"})
+        replay = description["layers"]["internal"]["eegReplaySource"]
+        self.assertEqual(replay["inputs"], [])
+        self.assertEqual(replay["outputs"], {"features": "object"})
+        self.assertEqual(replay["features"], {"left": "percent", "right": "percent"})
+        lsl = description["layers"]["external"]["bindings"]["lslAcquisition"]
+        self.assertIn("sync-requires-lsl-time-correction-ex", lsl["limitations"])
 
     def test_api_description_rejects_unknown_layers_and_invalid_params(self):
         for layer in ["core", "Internal", "", 1, [], {}, None]:

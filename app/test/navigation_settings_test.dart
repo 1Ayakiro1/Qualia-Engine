@@ -46,15 +46,12 @@ void main() {
       )) {
         final row = find.byKey(ValueKey('navigation shortcut ${shortcut.id}'));
         expect(row, findsOneWidget);
-        expect(
-          find.descendant(
-            of: row,
-            matching: find.text(
-              shortcut.keys(lookupAppLocalizations(const Locale('en'))),
-            ),
-          ),
-          findsOneWidget,
-        );
+        for (final chord in NavigationBindings.defaults[shortcut.action]!) {
+          expect(
+            find.descendant(of: row, matching: find.text(chord.label)),
+            findsOneWidget,
+          );
+        }
       }
       await tester.tap(find.byKey(const ValueKey('edit navigation next')));
       await tester.pumpAndSettle();
@@ -76,9 +73,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       expect(
-        find.text(
-          'This combination is already used by another navigation action.',
-        ),
+        find.text('Already assigned to “Activate the focused control”'),
         findsOneWidget,
       );
       expect(
@@ -88,6 +83,82 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'search, edit and restore individual shortcuts in the light theme',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          builder: (_, child) =>
+              AppThemeScope(palette: AppPalette.light, child: child!),
+          home: const Scaffold(body: KeyboardShortcutsPanel()),
+        ),
+      );
+      final search = find.byKey(const ValueKey('shortcut search'));
+      final next = find.byKey(const ValueKey('edit navigation next'));
+      final bindings = NavigationBindings.instance;
+      await tester.enterText(search, 'ctrl + shift + m');
+      await tester.pumpAndSettle();
+      expect(find.text('Ctrl+Shift+M'), findsOneWidget);
+      expect(next, findsNothing);
+      await tester.enterText(search, 'next control');
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.f6);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(bindings.label(NavigationAction.next), 'F6');
+      await tester.enterText(search, '');
+      await tester.tap(find.byKey(const ValueKey('modified shortcuts')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ctrl+Shift+M'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('reset navigation next')));
+      await tester.pumpAndSettle();
+      expect(find.text('All shortcuts use their defaults.'), findsOneWidget);
+      await bindings.load();
+      expect(bindings.label(NavigationAction.next), 'Tab');
+      await bindings.setBinding(
+        NavigationAction.next,
+        const NavigationChord(LogicalKeyboardKey.f7),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('navigation reset')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(bindings.label(NavigationAction.next), 'F7');
+      await tester.tap(find.byKey(const ValueKey('navigation reset')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Reset all'));
+      await tester.pumpAndSettle();
+      expect(bindings.label(NavigationAction.next), 'Tab');
+    },
+  );
+
+  test(
+    'restore cannot take a default binding from a different command',
+    () async {
+      final bindings = NavigationBindings.instance;
+      await bindings.setBinding(
+        NavigationAction.activate,
+        const NavigationChord(LogicalKeyboardKey.f6),
+      );
+      await bindings.setBinding(
+        NavigationAction.next,
+        const NavigationChord(LogicalKeyboardKey.space),
+      );
+      await bindings.resetBinding(NavigationAction.activate);
+      expect(bindings.label(NavigationAction.activate), 'F6');
+      await bindings.resetBinding(NavigationAction.next);
+      await bindings.resetBinding(NavigationAction.activate);
+      expect(bindings.chords(NavigationAction.activate), hasLength(3));
     },
   );
 

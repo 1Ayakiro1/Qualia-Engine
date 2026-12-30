@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.2-dev.10] 2026-12-27
+
+- Match the color of both wire ends and drag previews to the junction dot. Route canvas zoom by hover even when a sidebar field keeps keyboard focus.
+- Show accepted transfers on the corresponding wires and the latest emitted port or numeric trace on logic blocks.
+- Add [Visual work](docs/LOGIC_BLOCKS.md#visual-work), an editable offline graph with EEG power shares, a junction, a comparison and two scripts. A portable project folder stays bound to its own project when opening the example.
+
+## [0.5.2-dev.9] 2026-12-27
+
+- Add local headset profiles, electrode selection, an eight-channel simulator and optional LSL clock correction.
+- Route bound headset instances through workspace links and process-v1. Add a guided motor imagery trial with paired validation. See [HEADSET.md](docs/HEADSET.md).
+- Add configurable keyboard commands for tabs and canvas focus, keyboard node movement and focus handling for fields and menus.
+
 ## [0.5.2-dev.7] — 2026-11-19 (development snapshot, not a 0.5.2 release)
 
 - Add EternalCortex 0.1.0, a separate PySide6/PyQtGraph EEG review window:

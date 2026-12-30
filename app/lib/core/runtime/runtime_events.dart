@@ -2,9 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'synthetic_signal.dart';
+
+/// Use the monotonic system counter unless the host supplies a virtual clock.
+Stopwatch signalStopwatch() =>
+    identical(clock, const Clock()) ? Stopwatch() : clock.stopwatch();
 
 class RuntimeFrame {
   const RuntimeFrame(this.timestamp, this.delta, this.sequence);
@@ -21,6 +26,7 @@ class RuntimeSignalBlock {
     this.sequence, {
     this.channels = 1,
     this.timestampSeconds,
+    this.correction,
     this.sourceId = 'simulator',
   });
 
@@ -29,6 +35,9 @@ class RuntimeSignalBlock {
   final int sequence;
   final int channels;
   final double? timestampSeconds;
+
+  /// Offset and uncertainty in seconds, as reported by liblsl.
+  final (double, double)? correction;
   final String sourceId;
   int get frames => samples.length ~/ channels;
 }
@@ -40,13 +49,13 @@ class RuntimeEventHub {
   RuntimeEventHub({this.simulateSignal = false}) {
     _frames = StreamController<RuntimeFrame>.broadcast(
       sync: true,
-      onListen: _ensureTicker,
-      onCancel: _stopIfUnused,
+      onListen: _startFrames,
+      onCancel: _stopFrames,
     );
     _signals = StreamController<RuntimeSignalBlock>.broadcast(
       sync: true,
-      onListen: _ensureTicker,
-      onCancel: _stopIfUnused,
+      onListen: _startSimulation,
+      onCancel: _stopSimulation,
     );
   }
 
@@ -69,20 +78,28 @@ class RuntimeEventHub {
   Stream<RuntimeFrame> get frames => _frames.stream;
   Stream<RuntimeSignalBlock> get signals => _signals.stream;
 
-  bool get _hasConsumers => _frames.hasListener || _signals.hasListener;
+  bool _headsetDemo = false;
 
-  void useExternalSource(bool active) {
-    _externalSource = active;
+  void useHeadsetDemo(bool active) {
+    _headsetDemo = active;
     _simulationClock?.reset();
     _generatedSamples = 0;
   }
 
-  void _ensureTicker() {
-    if (_ticker != null || !_hasConsumers) return;
+  void useExternalSource(bool active) {
+    _externalSource = active;
+    _stopSimulation();
+    if (_signals.hasListener && !active) _startSimulation();
+  }
+
+  void _startFrames() {
     _lastFrame = null;
     _ticker = Ticker(_onTick)..start();
-    if (simulateSignal) {
-      _simulationClock = Stopwatch()..start();
+  }
+
+  void _startSimulation() {
+    if (simulateSignal && !_externalSource) {
+      _simulationClock = signalStopwatch()..start();
       _generatedSamples = 0;
       _simulationTimer = Timer.periodic(const Duration(milliseconds: 8), (_) {
         final target =
@@ -93,20 +110,30 @@ class RuntimeEventHub {
         final count = math.min(target - _generatedSamples, 4096);
         _generatedSamples = target;
         if (!_externalSource && _signals.hasListener && count > 0) {
-          publishSignal(_simulator.take(count));
+          if (_headsetDemo) {
+            publishSignal(
+              _simulator.takeHeadset(count),
+              channels: 8,
+              timestampSeconds: (target - count) / _simulator.sampleRate,
+            );
+          } else {
+            publishSignal(_simulator.take(count));
+          }
         }
       });
     }
   }
 
-  void _stopIfUnused() {
-    if (_hasConsumers) return;
+  void _stopFrames() {
     _ticker?.dispose();
     _ticker = null;
+    _lastFrame = null;
+  }
+
+  void _stopSimulation() {
     _simulationTimer?.cancel();
     _simulationTimer = null;
     _simulationClock = null;
-    _lastFrame = null;
   }
 
   void _onTick(Duration elapsed) {
@@ -123,6 +150,7 @@ class RuntimeEventHub {
     int channels = 1,
     double? timestampSeconds,
     String sourceId = 'simulator',
+    (double, double)? correction,
   }) {
     if (!sampleRate.isFinite || sampleRate <= 0) {
       throw ArgumentError.value(sampleRate, 'sampleRate');
@@ -142,6 +170,7 @@ class RuntimeEventHub {
         _signalSequence++,
         channels: channels,
         timestampSeconds: timestampSeconds,
+        correction: correction,
         sourceId: sourceId,
       ),
     );

@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../l10n/app_strings.dart';
 import '../common/desktop_menu.dart';
@@ -320,16 +321,16 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(project.description),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: DesktopMetrics.inset),
                   Text(
                     context.l10n.workspaceGraphSummary(
                       project.nodes.length,
                       project.links.length,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: DesktopMetrics.inset),
                   Text('${context.l10n.textLicense103}: ${entry.license}'),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: DesktopMetrics.section),
                   Text(context.l10n.workspaceInstallNotice),
                 ],
               ),
@@ -385,7 +386,10 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
       builder: (context) => AlertDialog(
         title: Text(
           entry.displayName(context),
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: DesktopMetrics.body,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         content: SizedBox(
           width: 490,
@@ -397,7 +401,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                   height: 220,
                   width: double.infinity,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: DesktopMetrics.panelRadius,
                     child: CatalogCover(
                       color: entry.coverColor,
                       pattern: entry.pattern,
@@ -406,28 +410,28 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: DesktopMetrics.section),
                 Text(
                   context.l10n.textByArg0445((entry.author).toString()),
                   style: TextStyle(
                     color: context.palette.mutedText,
-                    fontSize: 14,
+                    fontSize: DesktopMetrics.body,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   entry.module?.displayDescription(context) ??
                       entry.displayDescription(context),
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: DesktopMetrics.body),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   context.l10n.textLicenseArg0446(
                     entry.displayLicense(context),
                   ),
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: DesktopMetrics.body),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: DesktopMetrics.section),
                 if (entry.module != null)
                   Text(
                     entry.isPreview
@@ -437,7 +441,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                               .textAddThisPublishedManifestToTheWorkspace448,
                     style: TextStyle(
                       color: context.palette.mutedText,
-                      fontSize: 14,
+                      fontSize: DesktopMetrics.body,
                       height: 1.5,
                     ),
                   ),
@@ -522,7 +526,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
                         color: context.palette.panel,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: DesktopMetrics.panelRadius,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -536,7 +540,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                               }),
                               selected: kind == _kind,
                               selectedColor: context.palette.hover,
-                              borderRadius: BorderRadius.circular(9),
+                              borderRadius: DesktopMetrics.controlRadius,
                               child: Padding(
                                 padding: EdgeInsets.symmetric(
                                   horizontal: compact ? 10 : 17,
@@ -552,7 +556,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                                     color: kind == _kind
                                         ? context.palette.text
                                         : context.palette.mutedText,
-                                    fontSize: 14,
+                                    fontSize: DesktopMetrics.body,
                                     fontWeight: kind == _kind
                                         ? FontWeight.w600
                                         : FontWeight.normal,
@@ -631,7 +635,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: DesktopMetrics.gap),
                                 ],
                                 Expanded(
                                   child: TextField(
@@ -639,7 +643,9 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                                       'marketplace search field',
                                     ),
                                     controller: _search,
-                                    style: const TextStyle(fontSize: 14),
+                                    style: const TextStyle(
+                                      fontSize: DesktopMetrics.body,
+                                    ),
                                     onChanged: (_) => _filterChanged(() {}),
                                     decoration: InputDecoration(
                                       hintText: context.l10n.textSearchArg0454(
@@ -818,7 +824,9 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                                     if (error != null)
                                       SliverToBoxAdapter(
                                         child: Padding(
-                                          padding: const EdgeInsets.all(24),
+                                          padding: const EdgeInsets.all(
+                                            DesktopMetrics.page,
+                                          ),
                                           child: Column(
                                             children: [
                                               Text(
@@ -847,7 +855,9 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                                     if (loading)
                                       const SliverToBoxAdapter(
                                         child: Padding(
-                                          padding: EdgeInsets.all(24),
+                                          padding: EdgeInsets.all(
+                                            DesktopMetrics.page,
+                                          ),
                                           child: Center(
                                             child: SizedBox(
                                               width: 22,
@@ -876,7 +886,9 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                                                   color:
                                                       context.palette.mutedText,
                                                 ),
-                                                const SizedBox(height: 12),
+                                                const SizedBox(
+                                                  height: DesktopMetrics.inset,
+                                                ),
                                                 Text(
                                                   _search.text.isEmpty &&
                                                           _category == 'All'
@@ -894,10 +906,13 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                                                             .l10n
                                                             .textNoMatchingItems460,
                                                   style: const TextStyle(
-                                                    fontSize: 14,
+                                                    fontSize:
+                                                        DesktopMetrics.body,
                                                   ),
                                                 ),
-                                                const SizedBox(height: 8),
+                                                const SizedBox(
+                                                  height: DesktopMetrics.gap,
+                                                ),
                                                 Text(
                                                   context
                                                       .l10n
@@ -906,7 +921,8 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                                                     color: context
                                                         .palette
                                                         .mutedText,
-                                                    fontSize: 14,
+                                                    fontSize:
+                                                        DesktopMetrics.body,
                                                   ),
                                                   textAlign: TextAlign.center,
                                                 ),
@@ -955,7 +971,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
               context.hostLabel(label),
               context.hostLabel(value),
             ),
-            style: const TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: DesktopMetrics.body),
           ),
           const SizedBox(width: 6),
           const Icon(AppIcons.caretDown, size: 16),
@@ -995,14 +1011,14 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
           DesktopPane(
             child: Padding(
               key: const ValueKey('marketplace filters header'),
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(DesktopMetrics.inset),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       context.l10n.textFilters453,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: DesktopMetrics.body,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1010,8 +1026,8 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                   DesktopIconButton(
                     icon: AppIcons.reset,
                     tooltip: context.l10n.textResetFilters463,
-                    size: 32,
-                    iconSize: 18,
+                    size: DesktopMetrics.compact,
+                    iconSize: DesktopMetrics.smallIcon,
                     onPressed: () {
                       _filterChanged(() {
                         _category = 'All';
@@ -1026,15 +1042,15 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                     DesktopIconButton(
                       icon: AppIcons.caretLeft,
                       tooltip: context.l10n.textToggleFilters464,
-                      size: 32,
-                      iconSize: 18,
+                      size: DesktopMetrics.compact,
+                      iconSize: DesktopMetrics.smallIcon,
                       onPressed: () => setState(() => _filters = false),
                     ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           _filterBlock(
             _kind == MarketplaceKind.themes
                 ? context.l10n.textAppearance362
@@ -1051,7 +1067,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           _filterBlock(context.l10n.textLicense103, [
             DesktopSelectField<String>(
               key: const ValueKey('marketplace license filter'),
@@ -1071,7 +1087,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
               },
             ),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesktopMetrics.inset),
           _filterBlock(context.l10n.textPublished465, [
             for (final period in ['All time', 'This month', 'This week'])
               _FilterOption(
@@ -1084,7 +1100,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
               ),
           ]),
           if (_kind != MarketplaceKind.workspaces) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: DesktopMetrics.inset),
             _filterBlock(context.l10n.textAvailability466, [
               _FilterOption(
                 label: _kind == MarketplaceKind.themes
@@ -1103,7 +1119,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                     context.l10n.textPreviewEntriesAreLocalUIPlaceholdersNot469,
                     style: TextStyle(
                       color: context.palette.mutedText,
-                      fontSize: 14,
+                      fontSize: DesktopMetrics.body,
                       height: 1.5,
                     ),
                   ),
@@ -1117,15 +1133,18 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
 
   Widget _filterBlock(String title, List<Widget> children) => DesktopPane(
     child: Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(DesktopMetrics.inset),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: DesktopMetrics.body,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: DesktopMetrics.gap),
           for (var index = 0; index < children.length; index++) ...[
             if (index > 0) const SizedBox(height: 6),
             children[index],
@@ -1150,7 +1169,7 @@ class _FilterOption extends StatelessWidget {
     onTap: onTap,
     selected: selected,
     selectedColor: context.palette.hover,
-    borderRadius: BorderRadius.circular(7),
+    borderRadius: DesktopMetrics.controlRadius,
     child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 40),
       child: Padding(
@@ -1172,7 +1191,7 @@ class _FilterOption extends StatelessWidget {
                   color: selected
                       ? context.palette.text
                       : context.palette.mutedText,
-                  fontSize: 14,
+                  fontSize: DesktopMetrics.body,
                 ),
               ),
             ),
@@ -1210,12 +1229,12 @@ class _CatalogCard extends StatelessWidget {
       : DateFormat.yMMMd(context.l10n.localeName).format(date.toLocal());
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: DesktopMetrics.panelRadius,
     child: DesktopHoverTile(
       onTap: onOpen,
       color: context.palette.panel,
       hoverColor: context.palette.hover,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: DesktopMetrics.panelRadius,
       child: Flex(
         direction: horizontal ? Axis.horizontal : Axis.vertical,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1238,7 +1257,7 @@ class _CatalogCard extends StatelessWidget {
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
                         color: Colors.black.withAlpha(65),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: DesktopMetrics.controlRadius,
                       ),
                       child: const Icon(
                         AppIcons.check,
@@ -1274,7 +1293,7 @@ class _CatalogCard extends StatelessWidget {
                               maxLines: adaptive ? 2 : 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 14,
+                                fontSize: DesktopMetrics.body,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1286,7 +1305,7 @@ class _CatalogCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: context.palette.mutedText,
-                                fontSize: 14,
+                                fontSize: DesktopMetrics.body,
                               ),
                             ),
                           ],
@@ -1302,7 +1321,7 @@ class _CatalogCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.palette.mutedText,
-                        fontSize: 14,
+                        fontSize: DesktopMetrics.body,
                         height: 1.35,
                       ),
                     ),
@@ -1325,7 +1344,7 @@ class _CatalogCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: context.palette.background,
-                              borderRadius: BorderRadius.circular(7),
+                              borderRadius: DesktopMetrics.controlRadius,
                             ),
                             child: Text(
                               tag == entry.license
@@ -1337,7 +1356,7 @@ class _CatalogCard extends StatelessWidget {
                                   : tag,
                               style: TextStyle(
                                 color: context.palette.mutedText,
-                                fontSize: 14,
+                                fontSize: DesktopMetrics.body,
                               ),
                             ),
                           ),
@@ -1355,12 +1374,12 @@ class _CatalogCard extends StatelessWidget {
                         size: 14,
                         color: context.palette.mutedText,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: DesktopMetrics.tight),
                       Text(
                         _count(context, entry.downloads),
                         style: TextStyle(
                           color: context.palette.mutedText,
-                          fontSize: 14,
+                          fontSize: DesktopMetrics.body,
                         ),
                       ),
                       const SizedBox(width: 7),
@@ -1370,8 +1389,8 @@ class _CatalogCard extends StatelessWidget {
                           entry.displayName(context),
                         ),
                         onPressed: onLike,
-                        iconSize: 14,
-                        size: 22,
+                        iconSize: DesktopMetrics.smallIcon,
+                        size: DesktopMetrics.inline,
                       ),
                       Text(
                         entry.likes == null
@@ -1379,7 +1398,7 @@ class _CatalogCard extends StatelessWidget {
                             : _count(context, entry.likes! + (liked ? 1 : 0)),
                         style: TextStyle(
                           color: context.palette.mutedText,
-                          fontSize: 14,
+                          fontSize: DesktopMetrics.body,
                         ),
                       ),
                       Tooltip(
@@ -1391,7 +1410,7 @@ class _CatalogCard extends StatelessWidget {
                           _date(context, entry.updatedAt ?? entry.createdAt),
                           style: TextStyle(
                             color: context.palette.mutedText,
-                            fontSize: 14,
+                            fontSize: DesktopMetrics.body,
                           ),
                         ),
                       ),

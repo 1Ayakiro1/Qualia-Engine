@@ -263,10 +263,9 @@ void main() {
       // Text editing keeps native clipboard shortcuts; it must not cut nodes.
       await tester.tap(find.byKey(ValueKey('workspace header ${a.id}')));
       await tester.pumpAndSettle();
-      final label = find.byWidgetPredicate(
-        (widget) =>
-            widget is TextField &&
-            widget.decoration?.labelText == 'Instance label',
+      final label = find.descendant(
+        of: find.byKey(const ValueKey('label-text')),
+        matching: find.byType(TextField),
       );
       await tester.enterText(label, 'Example');
       await shortcut(tester, LogicalKeyboardKey.keyA);

@@ -306,6 +306,10 @@ BCI_API void bci_lsl_close(bci_lsl* inlet) {
   if (inlet && inlet->inlet) inlet->inlet->close();
 }
 
+BCI_API int bci_lsl_clock_correction(bci_lsl* inlet, double* offset, double* uncertainty) {
+  return inlet && inlet->inlet && inlet->inlet->clock_correction(offset, uncertainty) ? 1 : 0;
+}
+
 BCI_API int bci_lsl_pull(bci_lsl* inlet, float* destination, int max_samples,
                          double timeout_seconds, int* channels,
                          double* timestamp_seconds) {

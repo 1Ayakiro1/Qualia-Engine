@@ -66,6 +66,27 @@ def apply(engine):
             '    fl_native_vsync_set_widget(self->native_vsync, GTK_WIDGET(renderable));\n'
             '  }')
         file.write_text(text)
+    view = linux / "fl_view.cc"
+    text = view.read_text()
+    if 'fl_native_vsync_configure_input' not in text:
+        anchor = '  self->event_box = gtk_event_box_new();'
+        text = replace_once(text, anchor, anchor + '\n'
+                            '  g_signal_connect(self->event_box, "realize",\n'
+                            '                   G_CALLBACK(fl_native_vsync_configure_input), nullptr);')
+        anchor = '#include "flutter/shell/platform/linux/public/flutter_linux/fl_view.h"'
+        text = replace_once(text, anchor, anchor + '\n'
+                            '#include "flutter/shell/platform/linux/fl_native_vsync.h"')
+        view.write_text(text)
+    renderer = linux / "fl_view_renderer.cc"
+    text = renderer.read_text()
+    if 'fl_native_vsync_present(' not in text:
+        text = replace_once(text, '#include "flutter/shell/platform/linux/fl_view_renderer.h"',
+                            '#include "flutter/shell/platform/linux/fl_view_renderer.h"\n'
+                            '#include "flutter/shell/platform/linux/fl_native_vsync.h"')
+        text = replace_once(text, '  gtk_widget_queue_draw(render_widget);',
+                            '  gtk_widget_queue_draw(render_widget);\n'
+                            '  fl_native_vsync_present(render_widget);')
+        renderer.write_text(text)
     for name in ("fl_native_vsync.h", "fl_native_vsync.cc", "frame_time.h"):
         shutil.copy2(local / name, linux / name)
     gn = linux / "BUILD.gn"

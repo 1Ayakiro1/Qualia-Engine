@@ -1,3 +1,4 @@
+import '../../core/theme/desktop_metrics.dart';
 import '../../core/theme/app_icons.dart';
 
 import 'package:flutter/material.dart';
@@ -82,7 +83,7 @@ class ActiveModuleView extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: DesktopMetrics.subheading,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -114,7 +115,7 @@ class ActiveModuleView extends StatelessWidget {
                         ? context.logicBlockLabel(node.logicType.name)
                         : node.module.displayName(context),
                     style: const TextStyle(
-                      fontSize: 23,
+                      fontSize: DesktopMetrics.pageTitle,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -188,7 +189,7 @@ class ActiveModuleView extends StatelessWidget {
                               .textGraphEditingIsAvailableExecutingExternalPackages322,
                     style: TextStyle(
                       color: context.palette.mutedText,
-                      fontSize: 11,
+                      fontSize: DesktopMetrics.caption,
                     ),
                   ),
                 ],
